@@ -25,7 +25,7 @@ export const DELIVERY_ZONES: DeliveryZone[] = [
   },
   {
     id: "retrait-atelier",
-    label: "Retrait en atelier (gratuit)",
+    label: "Retrait en présentiel (gratuit)",
     price_fcfa: 0,
   },
 ]
