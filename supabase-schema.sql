@@ -98,6 +98,15 @@ create policy "products_admin_all"
   using (true)
   with check (true);
 
+-- Produits : écriture permissive (admin côté serveur / démo sans auth Supabase).
+-- À restreindre en production (service role ou auth Supabase).
+drop policy if exists "products_public_write" on public.products;
+create policy "products_public_write"
+  on public.products for all
+  to anon, authenticated
+  using (true)
+  with check (true);
+
 -- Campagnes : le public lit la campagne active.
 drop policy if exists "campaigns_public_read" on public.campaigns;
 create policy "campaigns_public_read"
@@ -110,6 +119,14 @@ drop policy if exists "campaigns_admin_all" on public.campaigns;
 create policy "campaigns_admin_all"
   on public.campaigns for all
   to authenticated
+  using (true)
+  with check (true);
+
+-- Campagnes : écriture permissive (admin côté serveur / démo sans auth Supabase).
+drop policy if exists "campaigns_public_write" on public.campaigns;
+create policy "campaigns_public_write"
+  on public.campaigns for all
+  to anon, authenticated
   using (true)
   with check (true);
 
@@ -139,6 +156,38 @@ create policy "orders_admin_delete"
   on public.orders for delete
   to authenticated
   using (true);
+
+-- --------------------------------------------------------------------------
+--  STORAGE (images produits)
+-- --------------------------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('products', 'products', true)
+on conflict (id) do nothing;
+
+drop policy if exists "products_images_public_read" on storage.objects;
+create policy "products_images_public_read"
+  on storage.objects for select
+  to anon, authenticated
+  using (bucket_id = 'products');
+
+drop policy if exists "products_images_public_write" on storage.objects;
+create policy "products_images_public_write"
+  on storage.objects for insert
+  to anon, authenticated
+  with check (bucket_id = 'products');
+
+drop policy if exists "products_images_public_update" on storage.objects;
+create policy "products_images_public_update"
+  on storage.objects for update
+  to anon, authenticated
+  using (bucket_id = 'products')
+  with check (bucket_id = 'products');
+
+drop policy if exists "products_images_public_delete" on storage.objects;
+create policy "products_images_public_delete"
+  on storage.objects for delete
+  to anon, authenticated
+  using (bucket_id = 'products');
 
 -- --------------------------------------------------------------------------
 --  DONNÉES DE DÉPART (facultatif) — campagne par défaut

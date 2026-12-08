@@ -1,13 +1,14 @@
 "use client"
 
-import { useState } from "react"
-import { X } from "lucide-react"
+import { useRef, useState } from "react"
+import { ImagePlus, Link2, Loader2, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAdminStore } from "@/components/admin/admin-store"
 import { AdminImage } from "@/components/admin/admin-image"
 import { inputClass, labelClass } from "@/components/admin/admin-ui"
 import { UNIVERSES } from "@/lib/constants"
+import { uploadProductImage } from "@/lib/upload-product-image"
 import type { AdminProduct } from "@/types/admin"
 import type { UniverseType } from "@/types"
 
@@ -21,6 +22,7 @@ interface ProductFormModalProps {
 
 export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
   const { addProduct, updateProduct } = useAdminStore()
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [name, setName] = useState(product?.name ?? "")
   const [universe, setUniverse] = useState<UniverseType>(
@@ -29,7 +31,10 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
   const [description, setDescription] = useState(product?.description ?? "")
   const [price, setPrice] = useState(String(product?.price_fcfa ?? ""))
   const [stock, setStock] = useState(String(product?.stock ?? "0"))
-  const [images, setImages] = useState((product?.images ?? []).join("\n"))
+  const [images, setImages] = useState<string[]>(product?.images ?? [])
+  const [urlInput, setUrlInput] = useState("")
+  const [showUrlInput, setShowUrlInput] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [isCustomizable, setIsCustomizable] = useState(
     product?.is_customizable ?? false,
   )
@@ -38,14 +43,46 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
 
-  const preview = images
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)[0]
+  const handleFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return
+    setUploading(true)
+    setError("")
+    const selected = Array.from(files)
+    const uploaded: string[] = []
+    for (const file of selected) {
+      const result = await uploadProductImage(file)
+      if (result.ok) {
+        uploaded.push(result.url)
+      } else {
+        toast.error(`Échec pour "${file.name}"`, { description: result.error })
+      }
+    }
+    if (uploaded.length > 0) {
+      setImages((prev) => [...prev, ...uploaded])
+      toast.success(
+        uploaded.length > 1
+          ? `${uploaded.length} photos ajoutées`
+          : "Photo ajoutée",
+      )
+    }
+    setUploading(false)
+    if (fileInputRef.current) fileInputRef.current.value = ""
+  }
+
+  const addUrl = () => {
+    const url = urlInput.trim()
+    if (!url) return
+    setImages((prev) => [...prev, url])
+    setUrlInput("")
+  }
+
+  const removeImage = (index: number) => {
+    setImages((prev) => prev.filter((_, i) => i !== index))
+  }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (saving) return
+    if (saving || uploading) return
 
     const cleanName = name.trim()
     const numericPrice = Number(price)
@@ -64,17 +101,13 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
       return
     }
 
-    const imageList = images
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
     const payload = {
       name: cleanName,
       universe,
       description: description.trim(),
       price_fcfa: numericPrice,
       stock: numericStock,
-      images: imageList.length > 0 ? imageList : [FALLBACK_IMAGE],
+      images: images.length > 0 ? images : [FALLBACK_IMAGE],
       is_customizable: isCustomizable,
       is_featured: isFeatured,
       is_visible: isVisible,
@@ -87,8 +120,8 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
         if (result.ok) {
           toast.success("Produit mis à jour")
         } else {
-          toast.success("Produit mis à jour localement", {
-            description: result.error,
+          toast.error("Mise à jour non synchronisée", {
+            description: result.error ?? "Enregistré localement uniquement.",
           })
         }
       } else {
@@ -96,8 +129,8 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
         if (result.ok) {
           toast.success("Produit ajouté au catalogue")
         } else {
-          toast.success("Produit ajouté localement", {
-            description: result.error,
+          toast.error("Ajout non synchronisé", {
+            description: result.error ?? "Enregistré localement uniquement.",
           })
         }
       }
@@ -152,7 +185,7 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 className={inputClass}
-                placeholder="Ex : Perruque Lace Front » Aïcha »"
+                placeholder="Ex : Perruque Lace Front « Aïcha »"
                 required
               />
             </div>
@@ -226,37 +259,114 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
             </div>
 
             <div className="sm:col-span-2">
-              <div className="mb-1.5 flex items-center justify-between">
-                <label
-                  htmlFor="product-images"
-                  className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
-                >
-                  Images (une URL par ligne)
-                </label>
-                {preview ? (
-                  <span className="size-10 overflow-hidden rounded-lg border border-border">
-                    <AdminImage
-                      src={preview}
-                      alt="Aperçu"
-                      className="size-full object-cover"
-                    />
-                  </span>
-                ) : null}
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Photos du produit
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {images.length} photo{images.length > 1 ? "s" : ""}
+                </span>
               </div>
-              <textarea
-                id="product-images"
-                value={images}
-                onChange={(event) => setImages(event.target.value)}
-                rows={3}
-                className={`${inputClass} min-h-24 py-2 font-mono text-xs`}
-                placeholder="https://images.unsplash.com/…"
-              />
-              <p className="mt-1 text-xs text-muted-foreground">
-                La première image sert de visuel principal.
-              </p>
+
+              <div className="rounded-xl border border-border bg-muted/20 p-3">
+                <input
+                  ref={fileInputRef}
+                  id="product-images-file"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  onChange={(event) => void handleFiles(event.target.files)}
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <label
+                    htmlFor="product-images-file"
+                    className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-espresso px-4 text-sm font-semibold text-cream hover:bg-espresso/90 ${uploading ? "pointer-events-none opacity-70" : ""}`}
+                  >
+                    {uploading ? (
+                      <Loader2 className="size-4 animate-spin" aria-hidden />
+                    ) : (
+                      <ImagePlus className="size-4" aria-hidden />
+                    )}
+                    {uploading
+                      ? "Téléversement en cours..."
+                      : "Choisir une photo depuis l'appareil"}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowUrlInput((v) => !v)}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <Link2 className="size-4" aria-hidden />
+                    Ou coller une URL web
+                  </button>
+                </div>
+
+                {showUrlInput ? (
+                  <div className="mt-3 flex gap-2">
+                    <input
+                      value={urlInput}
+                      onChange={(event) => setUrlInput(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault()
+                          addUrl()
+                        }
+                      }}
+                      className={`${inputClass} flex-1`}
+                      placeholder="https://..."
+                      aria-label="URL d'image"
+                    />
+                    <button
+                      type="button"
+                      onClick={addUrl}
+                      className="min-h-11 rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted"
+                    >
+                      Ajouter
+                    </button>
+                  </div>
+                ) : null}
+
+                {images.length > 0 ? (
+                  <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
+                    {images.map((src, index) => (
+                      <div
+                        key={`${src}-${index}`}
+                        className="group relative overflow-hidden rounded-xl border border-border bg-muted"
+                      >
+                        <div className="aspect-square">
+                          <AdminImage
+                            src={src}
+                            alt={`Photo ${index + 1}`}
+                            className="size-full object-cover"
+                          />
+                        </div>
+                        {index === 0 ? (
+                          <span className="absolute left-1.5 top-1.5 rounded-full bg-espresso/85 px-2 py-0.5 text-[0.6rem] font-medium text-cream">
+                            Principale
+                          </span>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => removeImage(index)}
+                          aria-label={`Retirer la photo ${index + 1}`}
+                          className="absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-full bg-background/95 text-destructive shadow hover:bg-destructive hover:text-white"
+                        >
+                          <Trash2 className="size-3.5" aria-hidden />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Ajoutez au moins une photo. La première sera la photo
+                    principale.
+                  </p>
+                )}
+              </div>
             </div>
 
-            <div className="sm:col-span-2 space-y-3 rounded-xl border border-border bg-muted/30 p-3">
+            <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-3 sm:col-span-2">
               <label className="flex cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
@@ -329,14 +439,16 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
           <button
             type="submit"
             form="product-form"
-            disabled={saving}
+            disabled={saving || uploading}
             className="min-h-11 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream hover:bg-espresso/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving
               ? "Enregistrement…"
-              : product
-                ? "Enregistrer"
-                : "Ajouter le produit"}
+              : uploading
+                ? "Téléversement…"
+                : product
+                  ? "Enregistrer"
+                  : "Ajouter le produit"}
           </button>
         </div>
       </div>

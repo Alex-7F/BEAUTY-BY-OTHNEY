@@ -243,10 +243,10 @@ interface AdminStoreValue extends AdminState {
     id: string,
     input: AdminProductInput,
   ) => Promise<MutationResult>
-  deleteProduct: (id: string) => void
-  setProductPrice: (id: string, price: number) => void
-  setProductStock: (id: string, stock: number) => void
-  toggleProductVisibility: (id: string) => void
+  deleteProduct: (id: string) => Promise<MutationResult>
+  setProductPrice: (id: string, price: number) => Promise<MutationResult>
+  setProductStock: (id: string, stock: number) => Promise<MutationResult>
+  toggleProductVisibility: (id: string) => Promise<MutationResult>
   updateCampaign: (patch: Partial<AdminCampaign>) => Promise<MutationResult>
   setCampaignActive: (active: boolean) => Promise<MutationResult>
   toggleCampaignProduct: (productId: string) => void
@@ -372,7 +372,7 @@ export function AdminStoreProvider({
   )
 
   const deleteProduct = useCallback(
-    (id: string) => {
+    async (id: string): Promise<MutationResult> => {
       setState((prev) => ({
         ...prev,
         products: prev.products.filter((product) => product.id !== id),
@@ -383,47 +383,51 @@ export function AdminStoreProvider({
           ),
         },
       }))
-      if (isSupabaseConfigured) {
-        void deleteProductAction(id).then(reportSyncError)
-      }
+      if (!isSupabaseConfigured) return { ok: true }
+      const result = await deleteProductAction(id)
+      reportSyncError(result)
+      return result
     },
     [reportSyncError],
   )
 
   const setProductPrice = useCallback(
-    (id: string, price: number) => {
+    async (id: string, price: number): Promise<MutationResult> => {
       const value = Math.max(0, Math.round(price))
       patchProduct(id, { price_fcfa: value })
-      if (isSupabaseConfigured) {
-        void updateProductPriceAction(id, value).then(reportSyncError)
-      }
+      if (!isSupabaseConfigured) return { ok: true }
+      const result = await updateProductPriceAction(id, value)
+      reportSyncError(result)
+      return result
     },
     [patchProduct, reportSyncError],
   )
 
   const setProductStock = useCallback(
-    (id: string, stock: number) => {
+    async (id: string, stock: number): Promise<MutationResult> => {
       const value = Math.max(0, Math.round(stock))
       patchProduct(id, { stock: value })
-      if (isSupabaseConfigured) {
-        void updateProductStockAction(id, value).then(reportSyncError)
-      }
+      if (!isSupabaseConfigured) return { ok: true }
+      const result = await updateProductStockAction(id, value)
+      reportSyncError(result)
+      return result
     },
     [patchProduct, reportSyncError],
   )
 
   const toggleProductVisibility = useCallback(
-    (id: string) => {
+    async (id: string): Promise<MutationResult> => {
       const current = productsRef.current.find((product) => product.id === id)
-      if (!current) return
+      if (!current) return { ok: false, error: "Produit introuvable." }
       const next = !current.is_visible
       productsRef.current = productsRef.current.map((product) =>
         product.id === id ? { ...product, is_visible: next } : product,
       )
       patchProduct(id, { is_visible: next })
-      if (isSupabaseConfigured) {
-        void updateProductVisibilityAction(id, next).then(reportSyncError)
-      }
+      if (!isSupabaseConfigured) return { ok: true }
+      const result = await updateProductVisibilityAction(id, next)
+      reportSyncError(result)
+      return result
     },
     [patchProduct, reportSyncError],
   )

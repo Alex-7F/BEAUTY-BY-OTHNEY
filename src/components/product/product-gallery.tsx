@@ -21,6 +21,7 @@ export function ProductGallery({ images, name }: ProductGalleryProps) {
           alt={`${name} — visuel principal`}
           fill
           priority
+          unoptimized
           sizes="(max-width: 1024px) 100vw, 50vw"
           className="object-cover"
         />
@@ -47,6 +48,7 @@ export function ProductGallery({ images, name }: ProductGalleryProps) {
                   src={src}
                   alt=""
                   fill
+                  unoptimized
                   sizes="120px"
                   className="object-cover"
                 />

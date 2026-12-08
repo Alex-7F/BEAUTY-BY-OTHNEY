@@ -149,17 +149,25 @@ export default function AdminProductsPage() {
     setEditingId(null)
   }
 
-  const handleDelete = (product: AdminProduct) => {
+  const handleDelete = async (product: AdminProduct) => {
     if (!window.confirm(`Supprimer « ${product.name} » du catalogue ?`)) return
-    deleteProduct(product.id)
-    toast.success("Produit supprimé")
+    const result = await deleteProduct(product.id)
+    if (result.ok) {
+      toast.success("Produit supprimé")
+    } else {
+      toast.error("Suppression non synchronisée", { description: result.error })
+    }
   }
 
-  const handleVisibility = (product: AdminProduct) => {
-    toggleProductVisibility(product.id)
-    toast.success(
-      product.is_visible ? "Produit masqué" : "Produit rendu visible",
-    )
+  const handleVisibility = async (product: AdminProduct) => {
+    const result = await toggleProductVisibility(product.id)
+    if (result.ok) {
+      toast.success(
+        product.is_visible ? "Produit masqué" : "Produit rendu visible",
+      )
+    } else {
+      toast.error("Visibilité non synchronisée", { description: result.error })
+    }
   }
 
   return (
@@ -265,9 +273,15 @@ export default function AdminProductsPage() {
                         value={product.price_fcfa}
                         label={`Prix de ${product.name}`}
                         suffix="FCFA"
-                        onCommit={(next) => {
-                          setProductPrice(product.id, next)
-                          toast.success("Prix mis à jour")
+                        onCommit={async (next) => {
+                          const result = await setProductPrice(product.id, next)
+                          if (result.ok) {
+                            toast.success("Prix mis à jour")
+                          } else {
+                            toast.error("Prix non synchronisé", {
+                              description: result.error,
+                            })
+                          }
                         }}
                       />
                     </td>
@@ -275,9 +289,15 @@ export default function AdminProductsPage() {
                       <NumberCell
                         value={product.stock}
                         label={`Stock de ${product.name}`}
-                        onCommit={(next) => {
-                          setProductStock(product.id, next)
-                          toast.success("Stock mis à jour")
+                        onCommit={async (next) => {
+                          const result = await setProductStock(product.id, next)
+                          if (result.ok) {
+                            toast.success("Stock mis à jour")
+                          } else {
+                            toast.error("Stock non synchronisé", {
+                              description: result.error,
+                            })
+                          }
                         }}
                         highlight={product.stock < 3}
                       />
@@ -392,9 +412,15 @@ export default function AdminProductsPage() {
                       value={product.price_fcfa}
                       label={`Prix de ${product.name}`}
                       suffix="FCFA"
-                      onCommit={(next) => {
-                        setProductPrice(product.id, next)
-                        toast.success("Prix mis à jour")
+                      onCommit={async (next) => {
+                        const result = await setProductPrice(product.id, next)
+                        if (result.ok) {
+                          toast.success("Prix mis à jour")
+                        } else {
+                          toast.error("Prix non synchronisé", {
+                            description: result.error,
+                          })
+                        }
                       }}
                     />
                   </div>
@@ -405,9 +431,15 @@ export default function AdminProductsPage() {
                     <NumberCell
                       value={product.stock}
                       label={`Stock de ${product.name}`}
-                      onCommit={(next) => {
-                        setProductStock(product.id, next)
-                        toast.success("Stock mis à jour")
+                      onCommit={async (next) => {
+                        const result = await setProductStock(product.id, next)
+                        if (result.ok) {
+                          toast.success("Stock mis à jour")
+                        } else {
+                          toast.error("Stock non synchronisé", {
+                            description: result.error,
+                          })
+                        }
                       }}
                       highlight={product.stock < 3}
                     />
