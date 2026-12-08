@@ -21,6 +21,7 @@ import type {
 } from "@/types/admin"
 
 function revalidateStorefront() {
+  revalidatePath("/", "layout")
   revalidatePath("/")
   revalidatePath("/univers/[slug]", "page")
   revalidatePath("/produit/[slug]", "page")
