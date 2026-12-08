@@ -28,7 +28,7 @@ export async function generateMetadata({
 export default async function CampaignPage({ params }: CampaignPageProps) {
   const { slug } = await params
   const campaign = await getStorefrontCampaignBySlug(slug)
-  if (!campaign) notFound()
+  if (!campaign || !campaign.is_active) notFound()
 
   const allProducts = await getStorefrontProducts()
   const byId = new Map(allProducts.map((product) => [product.id, product]))

@@ -168,8 +168,8 @@ export async function getStorefrontActiveCampaign(): Promise<
       .limit(1)
       .maybeSingle()
 
-    if (error || !data) return normalizeCampaign(getActiveCampaign())
-    return mapCampaignRow(data as CampaignRow)
+    if (error) return normalizeCampaign(getActiveCampaign())
+    return data ? mapCampaignRow(data as CampaignRow) : undefined
   } catch {
     return normalizeCampaign(getActiveCampaign())
   }
@@ -189,7 +189,8 @@ export async function getStorefrontCampaignBySlug(
       .eq("slug", slug)
       .maybeSingle()
 
-    if (error || !data) return normalizeCampaign(getCampaignBySlug(slug))
+    if (error) return normalizeCampaign(getCampaignBySlug(slug))
+    if (!data) return undefined
     return mapCampaignRow(data as CampaignRow)
   } catch {
     return normalizeCampaign(getCampaignBySlug(slug))
