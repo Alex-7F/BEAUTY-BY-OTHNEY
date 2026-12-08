@@ -6,7 +6,7 @@ import { useEffect } from "react"
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react"
 
 import { useCart } from "@/components/cart/cart-provider"
-import { DeliverySelector } from "@/components/cart/delivery-selector"
+// import { DeliverySelector } from "@/components/cart/delivery-selector"
 import { Button } from "@/components/ui/button"
 import { formatFCFA } from "@/lib/format"
 import {
@@ -21,9 +21,9 @@ export function CartDrawer() {
     items,
     count,
     subtotal,
-    deliveryZone,
-    deliveryFee,
-    total,
+    // deliveryZone,
+    // deliveryFee,
+    // total,
     isOpen,
     closeCart,
     removeItem,
@@ -193,9 +193,12 @@ export function CartDrawer() {
                 })}
               </ul>
 
+              {/*
+              Zone de livraison (désactivée pour le moment)
               <div className="rounded-xl border border-border/70 bg-muted/40 p-3">
                 <DeliverySelector compact />
               </div>
+              */}
             </div>
           )}
         </div>
@@ -203,30 +206,26 @@ export function CartDrawer() {
         {items.length > 0 && (
           <footer className="border-t border-border bg-background px-5 py-4">
             <dl className="mb-3 flex flex-col gap-1 text-sm">
+              {/*
               <div className="flex items-center justify-between">
                 <dt className="text-muted-foreground">Sous-total</dt>
                 <dd>{formatFCFA(subtotal)}</dd>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="text-muted-foreground">Livraison</dt>
-                <dd>
-                  {deliveryFee === 0 ? (
-                    <span className="text-emerald-600">Gratuit</span>
-                  ) : (
-                    formatFCFA(deliveryFee)
-                  )}
-                </dd>
+                <dd>{deliveryFee === 0 ? <span className="text-emerald-600">Gratuit</span> : formatFCFA(deliveryFee)}</dd>
               </div>
+              */}
               <div className="mt-1 flex items-center justify-between border-t border-border pt-2">
                 <dt className="font-semibold">Total</dt>
                 <dd className="font-heading text-xl font-semibold">
-                  {formatFCFA(total)}
+                  {formatFCFA(subtotal)}
                 </dd>
               </div>
             </dl>
 
             <a
-              href={buildWhatsAppLink(buildOrderMessage(items, deliveryZone))}
+              href={buildWhatsAppLink(buildOrderMessage(items))}
               target="_blank"
               rel="noopener noreferrer"
               className="block"

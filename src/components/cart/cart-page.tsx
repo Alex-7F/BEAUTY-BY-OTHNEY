@@ -14,7 +14,7 @@ import {
 } from "lucide-react"
 
 import { useCart } from "@/components/cart/cart-provider"
-import { DeliverySelector } from "@/components/cart/delivery-selector"
+// import { DeliverySelector } from "@/components/cart/delivery-selector"
 import { Button } from "@/components/ui/button"
 import { formatFCFA } from "@/lib/format"
 import {
@@ -29,9 +29,9 @@ export function CartPage() {
     items,
     count,
     subtotal,
-    deliveryZone,
-    deliveryFee,
-    total,
+    // deliveryZone,
+    // deliveryFee,
+    // total,
     removeItem,
     updateQuantity,
     clearCart,
@@ -59,7 +59,7 @@ export function CartPage() {
     )
   }
 
-  const orderMessage = buildOrderMessage(items, deliveryZone)
+  const orderMessage = buildOrderMessage(items)
   const paymentMessage = `${orderMessage}\n\nJe souhaite préparer le paiement via Mobile Money.`
 
   return (
@@ -185,29 +185,28 @@ export function CartPage() {
           <div className="rounded-2xl border border-border bg-card p-5">
             <h2 className="font-heading text-xl font-semibold">Récapitulatif</h2>
 
+            {/*
+            Zone de livraison (désactivée pour le moment)
             <div className="mt-5">
               <DeliverySelector />
             </div>
+            */}
 
             <dl className="mt-5 flex flex-col gap-2 border-t border-border pt-4 text-sm">
+              {/*
               <div className="flex items-center justify-between">
                 <dt className="text-muted-foreground">Articles</dt>
                 <dd>{formatFCFA(subtotal)}</dd>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="text-muted-foreground">Livraison</dt>
-                <dd>
-                  {deliveryFee === 0 ? (
-                    <span className="text-emerald-600">Gratuit</span>
-                  ) : (
-                    formatFCFA(deliveryFee)
-                  )}
-                </dd>
+                <dd>{deliveryFee === 0 ? <span className="text-emerald-600">Gratuit</span> : formatFCFA(deliveryFee)}</dd>
               </div>
+              */}
               <div className="mt-1 flex items-center justify-between border-t border-border pt-3">
                 <dt className="font-semibold">Total</dt>
                 <dd className="font-heading text-2xl font-semibold">
-                  {formatFCFA(total)}
+                  {formatFCFA(subtotal)}
                 </dd>
               </div>
             </dl>

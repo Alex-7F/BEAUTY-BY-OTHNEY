@@ -32,13 +32,10 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
 
   const allProducts = await getStorefrontProducts()
   const byId = new Map(allProducts.map((product) => [product.id, product]))
-  const products =
-    campaign.product_ids.length > 0
-      ? campaign.product_ids.flatMap((id) => {
-          const product = byId.get(id)
-          return product ? [product] : []
-        })
-      : allProducts.filter((product) => product.is_featured)
+  const products = campaign.product_ids.flatMap((id) => {
+    const product = byId.get(id)
+    return product ? [product] : []
+  })
 
   return (
     <div>

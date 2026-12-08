@@ -107,7 +107,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               />
             ))}
             <span className="ml-2 text-xs text-muted-foreground">
-              Qualité premium
+              Bonne qualité
             </span>
           </div>
 

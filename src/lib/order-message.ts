@@ -1,22 +1,17 @@
-import type { CartItem, DeliveryZoneId } from "@/types"
+import type { CartItem } from "@/types"
 import { formatFCFA } from "@/lib/format"
 import { formatPersonalization, formatSelectedVariants } from "@/lib/cart-line"
-import { getDeliveryZone } from "@/lib/delivery"
+// import { getDeliveryZone } from "@/lib/delivery"
 
 /**
- * Construit un message WhatsApp propre et complet à partir du panier,
- * de la personnalisation éventuelle et de la zone de livraison.
+ * Construit un message WhatsApp propre et complet à partir du panier.
+ * (Zone de livraison désactivée pour le moment : à convenir sur WhatsApp.)
  */
-export function buildOrderMessage(
-  items: CartItem[],
-  zoneId: DeliveryZoneId,
-): string {
-  const zone = getDeliveryZone(zoneId)
+export function buildOrderMessage(items: CartItem[]): string {
   const subtotal = items.reduce(
     (sum, item) => sum + item.product.price_fcfa * item.quantity,
     0,
   )
-  const total = subtotal + zone.price_fcfa
 
   const lines: string[] = [
     "Bonjour BEAUTY BY OTHNEY, je souhaite commander :",
@@ -36,13 +31,11 @@ export function buildOrderMessage(
   }
 
   lines.push("")
-  lines.push(`Sous-total : ${formatFCFA(subtotal)}`)
-  lines.push(
-    `Livraison (${zone.label}) : ${
-      zone.price_fcfa === 0 ? "Gratuit" : formatFCFA(zone.price_fcfa)
-    }`,
-  )
-  lines.push(`Total : ${formatFCFA(total)}`)
+  // lines.push(`Sous-total : ${formatFCFA(subtotal)}`)
+  // lines.push(`Livraison (${zone.label}) : ${zone.price_fcfa === 0 ? "Gratuit" : formatFCFA(zone.price_fcfa)}`)
+  lines.push(`Total : ${formatFCFA(subtotal)}`)
+  lines.push("")
+  lines.push("Lieu de livraison à convenir ensemble sur WhatsApp.")
 
   return lines.join("\n")
 }

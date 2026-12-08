@@ -25,36 +25,15 @@ const RIBBON_COLORS = [
   { name: "Noir espresso", hex: "#1A1A1A" },
 ]
 
-function getCustomizationCopy(universe: Product["universe"]): {
+function getCustomizationCopy(_universe: Product["universe"]): {
   label: string
   placeholder: string
   helper: string
 } {
-  switch (universe) {
-    case "packaging":
-      return {
-        label: "Texte de votre marque / logo",
-        placeholder: "Ex : OTHNEY BEAUTY",
-        helper: "Ce texte sera imprimé sur vos supports.",
-      }
-    case "box-cadeaux":
-      return {
-        label: "Prénom ou mot doux",
-        placeholder: "Ex : Pour Maman, avec amour",
-        helper: "Il sera inscrit sur la carte du coffret.",
-      }
-    case "capillaire":
-      return {
-        label: "Prénom / initiales (optionnel)",
-        placeholder: "Ex : Aïcha",
-        helper: "Pour une attention gravée sur votre pièce.",
-      }
-    case "accessoires":
-      return {
-        label: "Monogramme / texte (optionnel)",
-        placeholder: "Ex : A. O.",
-        helper: "Apportera une touche unique à votre accessoire.",
-      }
+  return {
+    label: "Message / mot doux (optionnel)",
+    placeholder: "Ex : Avec tout mon amour",
+    helper: "Ce message pourra être ajouté à votre commande.",
   }
 }
 

@@ -381,12 +381,6 @@ function CampaignsEditor() {
                 : "Campagne inactive — aperçu uniquement."}
             </p>
           </AdminSection>
-
-          <div className="rounded-2xl border border-dashed border-border p-3 text-xs text-muted-foreground">
-            Les modifications sont synchronisées avec Supabase et la vitrine
-            publique. Si Supabase est indisponible, elles restent enregistrées
-            localement.
-          </div>
         </div>
       </div>
 

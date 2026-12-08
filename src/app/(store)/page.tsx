@@ -21,7 +21,7 @@ export default async function HomePage() {
     <>
       <Hero />
       <UniversesSection />
-      {campaign ? <CampaignSection campaign={campaign} /> : null}
+      {campaign?.is_active ? <CampaignSection campaign={campaign} /> : null}
       <FeaturedProducts products={featuredProducts} />
       <Reassurance />
     </>

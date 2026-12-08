@@ -80,7 +80,7 @@ export function ProductCard({ product }: ProductCardProps) {
         {/* Indicateur de qualité */}
         <div
           className="mt-1.5 flex items-center gap-1"
-          aria-label="Qualité premium sélectionnée par la maison"
+          aria-label="Bonne qualité sélectionnée par la maison"
         >
           {Array.from({ length: 5 }).map((_, index) => (
             <Star
@@ -89,7 +89,7 @@ export function ProductCard({ product }: ProductCardProps) {
             />
           ))}
           <span className="ml-1 text-[0.7rem] text-muted-foreground">
-            Qualité premium
+            Bonne qualité
           </span>
         </div>
 

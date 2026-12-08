@@ -219,7 +219,8 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
                   id="product-price"
                   type="number"
                   min={0}
-                  step={500}
+                  step={1}
+                  inputMode="numeric"
                   value={price}
                   onChange={(event) => setPrice(event.target.value)}
                   className={inputClass}
