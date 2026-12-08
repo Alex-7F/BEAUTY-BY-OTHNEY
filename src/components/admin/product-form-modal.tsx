@@ -36,14 +36,17 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
   const [isFeatured, setIsFeatured] = useState(product?.is_featured ?? false)
   const [isVisible, setIsVisible] = useState(product?.is_visible ?? true)
   const [error, setError] = useState("")
+  const [saving, setSaving] = useState(false)
 
   const preview = images
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)[0]
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (saving) return
+
     const cleanName = name.trim()
     const numericPrice = Number(price)
     const numericStock = Number(stock)
@@ -77,14 +80,33 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
       is_visible: isVisible,
     }
 
-    if (product) {
-      updateProduct(product.id, payload)
-      toast.success("Produit mis à jour")
-    } else {
-      addProduct(payload)
-      toast.success("Produit ajouté au catalogue")
+    setSaving(true)
+    try {
+      if (product) {
+        const result = await updateProduct(product.id, payload)
+        if (result.ok) {
+          toast.success("Produit mis à jour")
+        } else {
+          toast.success("Produit mis à jour localement", {
+            description: result.error,
+          })
+        }
+      } else {
+        const result = await addProduct(payload)
+        if (result.ok) {
+          toast.success("Produit ajouté au catalogue")
+        } else {
+          toast.success("Produit ajouté localement", {
+            description: result.error,
+          })
+        }
+      }
+      onClose()
+    } catch {
+      toast.error("Une erreur est survenue. Réessayez.")
+    } finally {
+      setSaving(false)
     }
-    onClose()
   }
 
   return (
@@ -307,9 +329,14 @@ export function ProductFormModal({ product, onClose }: ProductFormModalProps) {
           <button
             type="submit"
             form="product-form"
-            className="min-h-11 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream hover:bg-espresso/90"
+            disabled={saving}
+            className="min-h-11 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream hover:bg-espresso/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {product ? "Enregistrer" : "Ajouter le produit"}
+            {saving
+              ? "Enregistrement…"
+              : product
+                ? "Enregistrer"
+                : "Ajouter le produit"}
           </button>
         </div>
       </div>

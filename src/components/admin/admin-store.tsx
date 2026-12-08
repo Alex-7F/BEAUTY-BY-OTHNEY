@@ -6,47 +6,43 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react"
+import { toast } from "sonner"
 
+import {
+  createProductAction,
+  deleteProductAction,
+  loadAdminSnapshotAction,
+  updateCampaignAction,
+  updateOrderStatusAction,
+  updateProductDetailsAction,
+  updateProductPriceAction,
+  updateProductStockAction,
+  updateProductVisibilityAction,
+} from "@/app/admin/data-actions"
 import { CAMPAIGNS, PRODUCTS, getActiveCampaign } from "@/lib/constants"
 import { getDeliveryZone } from "@/lib/delivery"
+import { isSupabaseConfigured } from "@/lib/env"
+import { uniqueSlug } from "@/lib/slug"
 import type {
   AdminCampaign,
   AdminOrder,
   AdminOrderItem,
   AdminProduct,
+  AdminProductInput,
   AdminState,
+  CampaignPatch,
+  MutationResult,
   OrderStatus,
 } from "@/types/admin"
-import type { DeliveryZoneId, Product, UniverseType } from "@/types"
+import type { DeliveryZoneId, Product } from "@/types"
 
 const STORAGE_KEY = "bbo-admin-store-v1"
 
-export interface AdminProductInput {
-  name: string
-  universe: UniverseType
-  description: string
-  price_fcfa: number
-  stock: number
-  images: string[]
-  is_customizable: boolean
-  is_featured: boolean
-  is_visible: boolean
-}
-
-export function slugify(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
-}
-
 /* -------------------------------------------------------------------------- */
-/*  Données de démonstration                                                  */
+/*  Données de démonstration (fallback hors-ligne)                            */
 /* -------------------------------------------------------------------------- */
 
 function createSeedProducts(): AdminProduct[] {
@@ -93,10 +89,9 @@ function buildItem(
 }
 
 function makeOrder(
-  order: Omit<
-    AdminOrder,
-    "delivery_fee_fcfa" | "total_fcfa" | "items"
-  > & { items: AdminOrderItem[] },
+  order: Omit<AdminOrder, "delivery_fee_fcfa" | "total_fcfa" | "items"> & {
+    items: AdminOrderItem[]
+  },
 ): AdminOrder {
   const zone = getDeliveryZone(order.delivery_zone)
   const subtotal = order.items.reduce(
@@ -194,20 +189,66 @@ function isAdminState(value: unknown): value is AdminState {
   )
 }
 
+function createLocalProduct(
+  input: AdminProductInput,
+  existing: AdminProduct[],
+): AdminProduct {
+  return {
+    id:
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `prod-${Date.now()}`,
+    name: input.name.trim(),
+    slug: uniqueSlug(
+      input.name,
+      existing.map((product) => product.slug),
+    ),
+    description: input.description.trim(),
+    price_fcfa: Math.max(0, Math.round(input.price_fcfa)),
+    universe: input.universe,
+    images: input.images,
+    stock: Math.max(0, Math.round(input.stock)),
+    is_featured: input.is_featured,
+    is_customizable: input.is_customizable,
+    is_visible: input.is_visible,
+    created_at: new Date().toISOString(),
+  }
+}
+
+function toCampaignPatch(patch: Partial<AdminCampaign>): CampaignPatch {
+  const result: CampaignPatch = {}
+  if (patch.title !== undefined) result.title = patch.title
+  if (patch.subtitle !== undefined) result.subtitle = patch.subtitle
+  if (patch.banner_message !== undefined) {
+    result.banner_message = patch.banner_message
+  }
+  if ("discount_label" in patch) {
+    result.discount_label = patch.discount_label ?? null
+  }
+  if ("ends_at" in patch) result.ends_at = patch.ends_at ?? null
+  if (patch.is_active !== undefined) result.is_active = patch.is_active
+  if (patch.product_ids !== undefined) result.product_ids = patch.product_ids
+  return result
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Contexte                                                                  */
 /* -------------------------------------------------------------------------- */
 
 interface AdminStoreValue extends AdminState {
   hydrated: boolean
-  addProduct: (input: AdminProductInput) => void
-  updateProduct: (id: string, patch: Partial<AdminProduct>) => void
+  syncedWithSupabase: boolean
+  addProduct: (input: AdminProductInput) => Promise<MutationResult>
+  updateProduct: (
+    id: string,
+    input: AdminProductInput,
+  ) => Promise<MutationResult>
   deleteProduct: (id: string) => void
   setProductPrice: (id: string, price: number) => void
   setProductStock: (id: string, stock: number) => void
   toggleProductVisibility: (id: string) => void
-  updateCampaign: (patch: Partial<AdminCampaign>) => void
-  setCampaignActive: (active: boolean) => void
+  updateCampaign: (patch: Partial<AdminCampaign>) => Promise<MutationResult>
+  setCampaignActive: (active: boolean) => Promise<MutationResult>
   toggleCampaignProduct: (productId: string) => void
   updateOrderStatus: (id: string, status: OrderStatus) => void
   resetDemoData: () => void
@@ -222,19 +263,63 @@ export function AdminStoreProvider({
 }) {
   const [state, setState] = useState<AdminState>(createSeedState)
   const [hydrated, setHydrated] = useState(false)
+  const [syncedWithSupabase, setSynced] = useState(false)
+
+  const productsRef = useRef(state.products)
+  const campaignRef = useRef(state.campaign)
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY)
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw)
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        if (isAdminState(parsed)) setState(parsed)
+    productsRef.current = state.products
+  }, [state.products])
+
+  useEffect(() => {
+    campaignRef.current = state.campaign
+  }, [state.campaign])
+
+  const reportSyncError = useCallback((result: MutationResult) => {
+    if (result.ok || !result.error) return
+    toast.error("Synchronisation Supabase impossible", {
+      description: result.error,
+    })
+  }, [])
+
+  // Hydratation : Supabase d'abord, puis localStorage, puis seed.
+  useEffect(() => {
+    let cancelled = false
+
+    const load = async () => {
+      let snapshot: AdminState | null = null
+      if (isSupabaseConfigured) {
+        try {
+          snapshot = await loadAdminSnapshotAction()
+        } catch {
+          snapshot = null
+        }
       }
-    } catch {
-      // Données corrompues : on conserve le seed.
+      if (cancelled) return
+
+      if (snapshot) {
+        setSynced(true)
+        setState(snapshot)
+      } else {
+        setSynced(false)
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY)
+          if (raw) {
+            const parsed: unknown = JSON.parse(raw)
+            if (isAdminState(parsed)) setState(parsed)
+          }
+        } catch {
+          // Données corrompues : on conserve le seed.
+        }
+      }
+      setHydrated(true)
     }
-    setHydrated(true)
+
+    void load()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   useEffect(() => {
@@ -258,115 +343,177 @@ export function AdminStoreProvider({
     [],
   )
 
-  const addProduct = useCallback((input: AdminProductInput) => {
-    setState((prev) => {
-      const baseSlug = slugify(input.name) || "produit"
-      let slug = baseSlug
-      let counter = 2
-      const existing = new Set(prev.products.map((product) => product.slug))
-      while (existing.has(slug)) {
-        slug = `${baseSlug}-${counter}`
-        counter += 1
+  const addProduct = useCallback(
+    async (input: AdminProductInput): Promise<MutationResult> => {
+      let result: MutationResult = { ok: false }
+      if (isSupabaseConfigured) {
+        result = await createProductAction(input)
       }
 
-      const product: AdminProduct = {
-        id:
-          typeof crypto !== "undefined" && "randomUUID" in crypto
-            ? crypto.randomUUID()
-            : `prod-${Date.now()}`,
-        name: input.name.trim(),
-        slug,
-        description: input.description.trim(),
-        price_fcfa: Math.max(0, Math.round(input.price_fcfa)),
-        universe: input.universe,
-        images: input.images,
-        stock: Math.max(0, Math.round(input.stock)),
-        is_featured: input.is_featured,
-        is_customizable: input.is_customizable,
-        is_visible: input.is_visible,
-        created_at: new Date().toISOString(),
+      setState((prev) => {
+        const product = result.product ?? createLocalProduct(input, prev.products)
+        return { ...prev, products: [product, ...prev.products] }
+      })
+      return result
+    },
+    [],
+  )
+
+  const updateProduct = useCallback(
+    async (id: string, input: AdminProductInput): Promise<MutationResult> => {
+      let result: MutationResult = { ok: false }
+      if (isSupabaseConfigured) {
+        result = await updateProductDetailsAction(id, input)
       }
+      patchProduct(id, input)
+      return result
+    },
+    [patchProduct],
+  )
 
-      return { ...prev, products: [product, ...prev.products] }
-    })
-  }, [])
-
-  const deleteProduct = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      products: prev.products.filter((product) => product.id !== id),
-      campaign: {
-        ...prev.campaign,
-        product_ids: prev.campaign.product_ids.filter(
-          (productId) => productId !== id,
-        ),
-      },
-    }))
-  }, [])
-
-  const updateCampaign = useCallback((patch: Partial<AdminCampaign>) => {
-    setState((prev) => ({
-      ...prev,
-      campaign: { ...prev.campaign, ...patch },
-    }))
-  }, [])
-
-  const setCampaignActive = useCallback((active: boolean) => {
-    setState((prev) => ({
-      ...prev,
-      campaign: { ...prev.campaign, is_active: active },
-    }))
-  }, [])
-
-  const toggleCampaignProduct = useCallback((productId: string) => {
-    setState((prev) => {
-      const exists = prev.campaign.product_ids.includes(productId)
-      return {
+  const deleteProduct = useCallback(
+    (id: string) => {
+      setState((prev) => ({
         ...prev,
+        products: prev.products.filter((product) => product.id !== id),
         campaign: {
           ...prev.campaign,
-          product_ids: exists
-            ? prev.campaign.product_ids.filter((id) => id !== productId)
-            : [...prev.campaign.product_ids, productId],
+          product_ids: prev.campaign.product_ids.filter(
+            (productId) => productId !== id,
+          ),
         },
+      }))
+      if (isSupabaseConfigured) {
+        void deleteProductAction(id).then(reportSyncError)
       }
-    })
-  }, [])
+    },
+    [reportSyncError],
+  )
 
-  const updateOrderStatus = useCallback((id: string, status: OrderStatus) => {
-    setState((prev) => ({
-      ...prev,
-      orders: prev.orders.map((order) =>
-        order.id === id ? { ...order, status } : order,
-      ),
-    }))
-  }, [])
+  const setProductPrice = useCallback(
+    (id: string, price: number) => {
+      const value = Math.max(0, Math.round(price))
+      patchProduct(id, { price_fcfa: value })
+      if (isSupabaseConfigured) {
+        void updateProductPriceAction(id, value).then(reportSyncError)
+      }
+    },
+    [patchProduct, reportSyncError],
+  )
+
+  const setProductStock = useCallback(
+    (id: string, stock: number) => {
+      const value = Math.max(0, Math.round(stock))
+      patchProduct(id, { stock: value })
+      if (isSupabaseConfigured) {
+        void updateProductStockAction(id, value).then(reportSyncError)
+      }
+    },
+    [patchProduct, reportSyncError],
+  )
+
+  const toggleProductVisibility = useCallback(
+    (id: string) => {
+      const current = productsRef.current.find((product) => product.id === id)
+      if (!current) return
+      const next = !current.is_visible
+      productsRef.current = productsRef.current.map((product) =>
+        product.id === id ? { ...product, is_visible: next } : product,
+      )
+      patchProduct(id, { is_visible: next })
+      if (isSupabaseConfigured) {
+        void updateProductVisibilityAction(id, next).then(reportSyncError)
+      }
+    },
+    [patchProduct, reportSyncError],
+  )
+
+  const updateCampaign = useCallback(
+    async (patch: Partial<AdminCampaign>): Promise<MutationResult> => {
+      const current = campaignRef.current
+      campaignRef.current = { ...current, ...patch }
+      setState((prev) => ({
+        ...prev,
+        campaign: { ...prev.campaign, ...patch },
+      }))
+
+      if (!isSupabaseConfigured) return { ok: true }
+      return updateCampaignAction(current.id, toCampaignPatch(patch))
+    },
+    [],
+  )
+
+  const setCampaignActive = useCallback(
+    async (active: boolean): Promise<MutationResult> => {
+      const current = campaignRef.current
+      campaignRef.current = { ...current, is_active: active }
+      setState((prev) => ({
+        ...prev,
+        campaign: { ...prev.campaign, is_active: active },
+      }))
+
+      if (!isSupabaseConfigured) return { ok: true }
+      return updateCampaignAction(current.id, { is_active: active })
+    },
+    [],
+  )
+
+  const toggleCampaignProduct = useCallback(
+    (productId: string) => {
+      const current = campaignRef.current
+      const exists = current.product_ids.includes(productId)
+      const nextIds = exists
+        ? current.product_ids.filter((id) => id !== productId)
+        : [...current.product_ids, productId]
+
+      campaignRef.current = { ...current, product_ids: nextIds }
+      setState((prev) => ({
+        ...prev,
+        campaign: { ...prev.campaign, product_ids: nextIds },
+      }))
+
+      if (isSupabaseConfigured) {
+        void updateCampaignAction(current.id, { product_ids: nextIds }).then(
+          reportSyncError,
+        )
+      }
+    },
+    [reportSyncError],
+  )
+
+  const updateOrderStatus = useCallback(
+    (id: string, status: OrderStatus) => {
+      setState((prev) => ({
+        ...prev,
+        orders: prev.orders.map((order) =>
+          order.id === id ? { ...order, status } : order,
+        ),
+      }))
+      if (isSupabaseConfigured) {
+        void updateOrderStatusAction(id, status).then(reportSyncError)
+      }
+    },
+    [reportSyncError],
+  )
 
   const resetDemoData = useCallback(() => {
-    setState(createSeedState())
+    const seed = createSeedState()
+    productsRef.current = seed.products
+    campaignRef.current = seed.campaign
+    setState(seed)
   }, [])
 
   const value = useMemo<AdminStoreValue>(
     () => ({
       ...state,
       hydrated,
+      syncedWithSupabase,
       addProduct,
-      updateProduct: patchProduct,
+      updateProduct,
       deleteProduct,
-      setProductPrice: (id, price) =>
-        patchProduct(id, { price_fcfa: Math.max(0, Math.round(price)) }),
-      setProductStock: (id, stock) =>
-        patchProduct(id, { stock: Math.max(0, Math.round(stock)) }),
-      toggleProductVisibility: (id) => {
-        setState((prev) => ({
-          ...prev,
-          products: prev.products.map((product) =>
-            product.id === id
-              ? { ...product, is_visible: !product.is_visible }
-              : product,
-          ),
-        }))
-      },
+      setProductPrice,
+      setProductStock,
+      toggleProductVisibility,
       updateCampaign,
       setCampaignActive,
       toggleCampaignProduct,
@@ -376,9 +523,13 @@ export function AdminStoreProvider({
     [
       state,
       hydrated,
+      syncedWithSupabase,
       addProduct,
-      patchProduct,
+      updateProduct,
       deleteProduct,
+      setProductPrice,
+      setProductStock,
+      toggleProductVisibility,
       updateCampaign,
       setCampaignActive,
       toggleCampaignProduct,

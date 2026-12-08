@@ -5,19 +5,14 @@ import { notFound } from "next/navigation"
 import { ChevronRight } from "lucide-react"
 
 import { UniverseCatalog } from "@/components/product/universe-catalog"
-import {
-  UNIVERSES,
-  getProductsByUniverse,
-  getUniverse,
-} from "@/lib/constants"
+import { getStorefrontProducts } from "@/lib/data"
+import { getUniverse } from "@/lib/constants"
 
 interface UniversePageProps {
   params: Promise<{ slug: string }>
 }
 
-export function generateStaticParams() {
-  return UNIVERSES.map((universe) => ({ slug: universe.slug }))
-}
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata({
   params,
@@ -33,7 +28,10 @@ export default async function UniversePage({ params }: UniversePageProps) {
   const universe = getUniverse(slug)
   if (!universe) notFound()
 
-  const products = getProductsByUniverse(universe.slug)
+  const allProducts = await getStorefrontProducts()
+  const products = allProducts.filter(
+    (product) => product.universe === universe.slug,
+  )
 
   return (
     <div>

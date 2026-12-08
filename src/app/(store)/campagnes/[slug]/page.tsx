@@ -6,34 +6,39 @@ import { ChevronRight, Sparkles } from "lucide-react"
 
 import { ProductCard } from "@/components/product/product-card"
 import {
-  CAMPAIGNS,
-  getCampaignBySlug,
-  getFeaturedProducts,
-} from "@/lib/constants"
+  getStorefrontCampaignBySlug,
+  getStorefrontProducts,
+} from "@/lib/data"
 
 interface CampaignPageProps {
   params: Promise<{ slug: string }>
 }
 
-export function generateStaticParams() {
-  return CAMPAIGNS.map((campaign) => ({ slug: campaign.slug }))
-}
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata({
   params,
 }: CampaignPageProps): Promise<Metadata> {
   const { slug } = await params
-  const campaign = getCampaignBySlug(slug)
+  const campaign = await getStorefrontCampaignBySlug(slug)
   if (!campaign) return { title: "Collection introuvable" }
   return { title: campaign.title, description: campaign.subtitle }
 }
 
 export default async function CampaignPage({ params }: CampaignPageProps) {
   const { slug } = await params
-  const campaign = getCampaignBySlug(slug)
+  const campaign = await getStorefrontCampaignBySlug(slug)
   if (!campaign) notFound()
 
-  const products = getFeaturedProducts()
+  const allProducts = await getStorefrontProducts()
+  const byId = new Map(allProducts.map((product) => [product.id, product]))
+  const products =
+    campaign.product_ids.length > 0
+      ? campaign.product_ids.flatMap((id) => {
+          const product = byId.get(id)
+          return product ? [product] : []
+        })
+      : allProducts.filter((product) => product.is_featured)
 
   return (
     <div>

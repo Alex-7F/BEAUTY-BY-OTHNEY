@@ -2,14 +2,16 @@ import { AnnouncementBar } from "@/components/layout/announcement-bar"
 import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
 import { CartDrawer } from "@/components/cart/cart-drawer"
-import { getActiveCampaign } from "@/lib/constants"
+import { getStorefrontActiveCampaign } from "@/lib/data"
 
-export default function StoreLayout({
+export const dynamic = "force-dynamic"
+
+export default async function StoreLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const campaign = getActiveCampaign()
+  const campaign = await getStorefrontActiveCampaign()
 
   return (
     <div className="flex min-h-svh flex-col">

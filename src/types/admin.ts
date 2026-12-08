@@ -2,6 +2,7 @@ import type {
   CartPersonalization,
   DeliveryZoneId,
   Product,
+  UniverseType,
 } from "@/types"
 
 /** Produit tel que manipulé dans l'espace d'administration. */
@@ -61,4 +62,36 @@ export interface AdminState {
   products: AdminProduct[]
   campaign: AdminCampaign
   orders: AdminOrder[]
+}
+
+/** Champs éditables d'un produit depuis l'admin. */
+export interface AdminProductInput {
+  name: string
+  universe: UniverseType
+  description: string
+  price_fcfa: number
+  stock: number
+  images: string[]
+  is_customizable: boolean
+  is_featured: boolean
+  is_visible: boolean
+}
+
+/** Correctif partiel d'une campagne (envoyé à Supabase). */
+export interface CampaignPatch {
+  title?: string
+  subtitle?: string
+  banner_message?: string
+  discount_label?: string | null
+  ends_at?: string | null
+  is_active?: boolean
+  product_ids?: string[]
+}
+
+/** Résultat normalisé d'une mutation admin. */
+export interface MutationResult {
+  ok: boolean
+  error?: string
+  product?: AdminProduct
+  campaign?: AdminCampaign
 }

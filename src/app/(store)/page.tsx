@@ -3,11 +3,19 @@ import { UniversesSection } from "@/components/home/universes-section"
 import { CampaignSection } from "@/components/home/campaign-section"
 import { FeaturedProducts } from "@/components/home/featured-products"
 import { Reassurance } from "@/components/home/reassurance"
-import { getActiveCampaign, getFeaturedProducts } from "@/lib/constants"
+import {
+  getStorefrontActiveCampaign,
+  getStorefrontProducts,
+} from "@/lib/data"
 
-export default function HomePage() {
-  const campaign = getActiveCampaign()
-  const featuredProducts = getFeaturedProducts()
+export const dynamic = "force-dynamic"
+
+export default async function HomePage() {
+  const [campaign, products] = await Promise.all([
+    getStorefrontActiveCampaign(),
+    getStorefrontProducts(),
+  ])
+  const featuredProducts = products.filter((product) => product.is_featured)
 
   return (
     <>

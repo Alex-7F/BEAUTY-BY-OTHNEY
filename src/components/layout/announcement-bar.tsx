@@ -5,10 +5,14 @@ import type { SeasonalCampaign } from "@/types"
 
 interface AnnouncementBarProps {
   /** Campagne saisonnière active, si elle existe. */
-  campaign?: SeasonalCampaign
+  campaign?: SeasonalCampaign & { banner_message?: string }
 }
 
 export function AnnouncementBar({ campaign }: AnnouncementBarProps) {
+  const message = campaign
+    ? (campaign.banner_message ?? campaign.title)
+    : undefined
+
   return (
     <div className="bg-espresso text-cream">
       <div className="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center text-[0.7rem] font-medium tracking-wide sm:text-xs">
@@ -19,7 +23,7 @@ export function AnnouncementBar({ campaign }: AnnouncementBarProps) {
           >
             <Sparkles className="size-3.5 text-champagne" />
             <span className="uppercase tracking-[0.15em]">
-              {campaign.title}
+              {message}
             </span>
             {campaign.discount_label ? (
               <span className="rounded-full bg-champagne px-2 py-0.5 text-[0.65rem] font-semibold text-espresso">

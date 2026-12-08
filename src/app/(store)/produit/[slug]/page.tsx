@@ -15,25 +15,22 @@ import { ProductGallery } from "@/components/product/product-gallery"
 import { ProductCard } from "@/components/product/product-card"
 import { formatFCFA } from "@/lib/format"
 import {
-  PRODUCTS,
-  getProductBySlug,
-  getProductsByUniverse,
-  getUniverse,
-} from "@/lib/constants"
+  getStorefrontProductBySlug,
+  getStorefrontProducts,
+} from "@/lib/data"
+import { getUniverse } from "@/lib/constants"
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>
 }
 
-export function generateStaticParams() {
-  return PRODUCTS.map((product) => ({ slug: product.slug }))
-}
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params
-  const product = getProductBySlug(slug)
+  const product = await getStorefrontProductBySlug(slug)
   if (!product) return { title: "Produit introuvable" }
   return {
     title: product.name,
@@ -44,12 +41,15 @@ export async function generateMetadata({
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params
-  const product = getProductBySlug(slug)
+  const product = await getStorefrontProductBySlug(slug)
   if (!product) notFound()
 
   const universe = getUniverse(product.universe)
-  const related = getProductsByUniverse(product.universe)
-    .filter((item) => item.id !== product.id)
+  const related = (await getStorefrontProducts())
+    .filter(
+      (item) =>
+        item.universe === product.universe && item.id !== product.id,
+    )
     .slice(0, 4)
 
   const careAdvice =

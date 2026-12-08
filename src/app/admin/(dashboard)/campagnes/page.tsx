@@ -15,14 +15,24 @@ import {
 import { formatFCFA } from "@/lib/format"
 import { cn } from "cn"
 
+interface CampaignDraft {
+  title: string
+  subtitle: string
+  banner_message: string
+  discount_label: string
+  ends_at: string
+}
+
 function Switch({
   checked,
   onChange,
   label,
+  disabled,
 }: {
   checked: boolean
   onChange: () => void
   label: string
+  disabled?: boolean
 }) {
   return (
     <button
@@ -31,8 +41,9 @@ function Switch({
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
+      disabled={disabled}
       className={cn(
-        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors",
+        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-60",
         checked ? "bg-emerald-500" : "bg-muted-foreground/30",
       )}
     >
@@ -46,20 +57,30 @@ function Switch({
   )
 }
 
-export default function AdminCampaignsPage() {
+function CampaignsEditor() {
   const {
     campaign,
     products,
-    hydrated,
     updateCampaign,
     setCampaignActive,
     toggleCampaignProduct,
   } = useAdminStore()
 
+  const [draft, setDraft] = useState<CampaignDraft>({
+    title: campaign.title,
+    subtitle: campaign.subtitle,
+    banner_message: campaign.banner_message,
+    discount_label: campaign.discount_label ?? "",
+    ends_at: campaign.ends_at ?? "",
+  })
   const [productSearch, setProductSearch] = useState("")
+  const [toggling, setToggling] = useState(false)
+  const [publishing, setPublishing] = useState(false)
 
-  const selectedProducts = useMemo(
-    () => products.filter((product) => campaign.product_ids.includes(product.id)),
+  const selectedCount = useMemo(
+    () =>
+      products.filter((product) => campaign.product_ids.includes(product.id))
+        .length,
     [products, campaign.product_ids],
   )
 
@@ -71,10 +92,55 @@ export default function AdminCampaignsPage() {
     )
   }, [products, productSearch])
 
-  const toggleActive = () => {
+  const commitField = (field: keyof CampaignDraft) => {
+    switch (field) {
+      case "title":
+        void updateCampaign({ title: draft.title })
+        break
+      case "subtitle":
+        void updateCampaign({ subtitle: draft.subtitle })
+        break
+      case "banner_message":
+        void updateCampaign({ banner_message: draft.banner_message })
+        break
+      case "discount_label":
+        void updateCampaign({ discount_label: draft.discount_label || undefined })
+        break
+      case "ends_at":
+        void updateCampaign({ ends_at: draft.ends_at || undefined })
+        break
+    }
+  }
+
+  const toggleActive = async () => {
     const next = !campaign.is_active
-    setCampaignActive(next)
-    toast.success(next ? "Campagne activée sur la boutique" : "Campagne désactivée")
+    setToggling(true)
+    const result = await setCampaignActive(next)
+    setToggling(false)
+    if (result.ok) {
+      toast.success(
+        next ? "Campagne activée sur la boutique" : "Campagne désactivée",
+      )
+    } else {
+      toast.error("Changement impossible", { description: result.error })
+    }
+  }
+
+  const publish = async () => {
+    setPublishing(true)
+    const result = await updateCampaign({
+      title: draft.title,
+      subtitle: draft.subtitle,
+      banner_message: draft.banner_message,
+      discount_label: draft.discount_label || undefined,
+      ends_at: draft.ends_at || undefined,
+    })
+    setPublishing(false)
+    if (result.ok) {
+      toast.success("Campagne enregistrée")
+    } else {
+      toast.error("Enregistrement impossible", { description: result.error })
+    }
   }
 
   const toggleProduct = (id: string) => {
@@ -85,21 +151,21 @@ export default function AdminCampaignsPage() {
     )
   }
 
-  if (!hydrated) {
-    return (
-      <div className="animate-pulse space-y-4">
-        <div className="h-9 w-52 rounded-lg bg-muted" />
-        <div className="h-28 rounded-2xl bg-muted" />
-        <div className="h-80 rounded-2xl bg-muted" />
-      </div>
-    )
-  }
-
   return (
     <div>
       <AdminPageHeader
         title="Campagnes éphémères"
         description="Pilotez votre capsule du moment et son bandeau d'annonce."
+        action={
+          <button
+            type="button"
+            onClick={publish}
+            disabled={publishing}
+            className="inline-flex min-h-11 items-center rounded-xl bg-espresso px-4 text-sm font-semibold text-cream hover:bg-espresso/90 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {publishing ? "Publication…" : "Publier"}
+          </button>
+        }
       />
 
       {/* Interrupteur principal */}
@@ -146,6 +212,7 @@ export default function AdminCampaignsPage() {
             checked={campaign.is_active}
             onChange={toggleActive}
             label="Activer la campagne"
+            disabled={toggling}
           />
         </div>
       </div>
@@ -154,16 +221,7 @@ export default function AdminCampaignsPage() {
         {/* Paramètres */}
         <AdminSection
           title="Paramètres de la campagne"
-          description="Modifications enregistrées automatiquement."
-          action={
-            <button
-              type="button"
-              onClick={() => toast.success("Campagne enregistrée")}
-              className="hidden min-h-9 items-center rounded-lg bg-espresso px-3 text-xs font-semibold text-cream hover:bg-espresso/90 sm:inline-flex"
-            >
-              Publier
-            </button>
-          }
+          description="Sauvegarde automatique à la sortie de chaque champ."
         >
           <div className="space-y-4">
             <div>
@@ -172,10 +230,11 @@ export default function AdminCampaignsPage() {
               </label>
               <input
                 id="camp-title"
-                value={campaign.title}
+                value={draft.title}
                 onChange={(event) =>
-                  updateCampaign({ title: event.target.value })
+                  setDraft((prev) => ({ ...prev, title: event.target.value }))
                 }
+                onBlur={() => commitField("title")}
                 className={inputClass}
                 placeholder="Ex : Amour en Or"
               />
@@ -187,10 +246,11 @@ export default function AdminCampaignsPage() {
               </label>
               <textarea
                 id="camp-subtitle"
-                value={campaign.subtitle}
+                value={draft.subtitle}
                 onChange={(event) =>
-                  updateCampaign({ subtitle: event.target.value })
+                  setDraft((prev) => ({ ...prev, subtitle: event.target.value }))
                 }
+                onBlur={() => commitField("subtitle")}
                 rows={2}
                 className={`${inputClass} min-h-20 py-2`}
                 placeholder="Ex : -15 % sur une sélection de box et perruques"
@@ -203,10 +263,14 @@ export default function AdminCampaignsPage() {
               </label>
               <input
                 id="camp-banner"
-                value={campaign.banner_message}
+                value={draft.banner_message}
                 onChange={(event) =>
-                  updateCampaign({ banner_message: event.target.value })
+                  setDraft((prev) => ({
+                    ...prev,
+                    banner_message: event.target.value,
+                  }))
                 }
+                onBlur={() => commitField("banner_message")}
                 className={inputClass}
                 placeholder="Ex : Amour en Or — -15 % sur la collection"
               />
@@ -219,12 +283,14 @@ export default function AdminCampaignsPage() {
                 </label>
                 <input
                   id="camp-discount"
-                  value={campaign.discount_label ?? ""}
+                  value={draft.discount_label}
                   onChange={(event) =>
-                    updateCampaign({
-                      discount_label: event.target.value || undefined,
-                    })
+                    setDraft((prev) => ({
+                      ...prev,
+                      discount_label: event.target.value,
+                    }))
                   }
+                  onBlur={() => commitField("discount_label")}
                   className={inputClass}
                   placeholder="Ex : -15 %"
                 />
@@ -241,12 +307,14 @@ export default function AdminCampaignsPage() {
                   <input
                     id="camp-ends"
                     type="date"
-                    value={campaign.ends_at ?? ""}
+                    value={draft.ends_at}
                     onChange={(event) =>
-                      updateCampaign({
-                        ends_at: event.target.value || undefined,
-                      })
+                      setDraft((prev) => ({
+                        ...prev,
+                        ends_at: event.target.value,
+                      }))
                     }
+                    onBlur={() => commitField("ends_at")}
                     className={`${inputClass} pl-9`}
                   />
                 </div>
@@ -269,11 +337,11 @@ export default function AdminCampaignsPage() {
               <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
                 <Sparkles className="size-3.5 text-champagne" aria-hidden />
                 <span className="uppercase tracking-[0.12em]">
-                  {campaign.banner_message || campaign.title || "Votre message"}
+                  {draft.banner_message || draft.title || "Votre message"}
                 </span>
-                {campaign.discount_label ? (
+                {draft.discount_label ? (
                   <span className="rounded-full bg-champagne px-2 py-0.5 text-[0.6rem] font-semibold text-espresso">
-                    {campaign.discount_label}
+                    {draft.discount_label}
                   </span>
                 ) : null}
               </span>
@@ -291,17 +359,17 @@ export default function AdminCampaignsPage() {
               ) : null}
               <div className="p-4">
                 <p className="font-heading text-lg font-semibold">
-                  {campaign.title || "Titre de la campagne"}
+                  {draft.title || "Titre de la campagne"}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {campaign.subtitle || "Sous-titre promotionnel."}
+                  {draft.subtitle || "Sous-titre promotionnel."}
                 </p>
-                {campaign.ends_at ? (
+                {draft.ends_at ? (
                   <p className="mt-2 text-xs text-rose-deep">
                     Jusqu&apos;au{" "}
                     {new Intl.DateTimeFormat("fr-FR", {
                       dateStyle: "long",
-                    }).format(new Date(campaign.ends_at))}
+                    }).format(new Date(draft.ends_at))}
                   </p>
                 ) : null}
               </div>
@@ -315,9 +383,9 @@ export default function AdminCampaignsPage() {
           </AdminSection>
 
           <div className="rounded-2xl border border-dashed border-border p-3 text-xs text-muted-foreground">
-            En mode démo, vos modifications sont enregistrées localement. Elles
-            se synchroniseront avec Supabase dès que les clés seront
-            configurées.
+            Les modifications sont synchronisées avec Supabase et la vitrine
+            publique. Si Supabase est indisponible, elles restent enregistrées
+            localement.
           </div>
         </div>
       </div>
@@ -326,9 +394,9 @@ export default function AdminCampaignsPage() {
       <div className="mt-4">
         <AdminSection
           title="Produits de la capsule"
-          description={`${selectedProducts.length} produit${
-            selectedProducts.length > 1 ? "s" : ""
-          } sélectionné${selectedProducts.length > 1 ? "s" : ""}.`}
+          description={`${selectedCount} produit${
+            selectedCount > 1 ? "s" : ""
+          } sélectionné${selectedCount > 1 ? "s" : ""}.`}
         >
           <div className="relative mb-3">
             <Search
@@ -389,4 +457,20 @@ export default function AdminCampaignsPage() {
       </div>
     </div>
   )
+}
+
+export default function AdminCampaignsPage() {
+  const { hydrated } = useAdminStore()
+
+  if (!hydrated) {
+    return (
+      <div className="animate-pulse space-y-4">
+        <div className="h-9 w-52 rounded-lg bg-muted" />
+        <div className="h-28 rounded-2xl bg-muted" />
+        <div className="h-80 rounded-2xl bg-muted" />
+      </div>
+    )
+  }
+
+  return <CampaignsEditor />
 }
