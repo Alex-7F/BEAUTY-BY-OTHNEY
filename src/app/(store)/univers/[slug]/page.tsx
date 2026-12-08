@@ -4,7 +4,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ChevronRight } from "lucide-react"
 
-import { ProductCard } from "@/components/product/product-card"
+import { UniverseCatalog } from "@/components/product/universe-catalog"
 import {
   UNIVERSES,
   getProductsByUniverse,
@@ -62,19 +62,14 @@ export default async function UniversePage({ params }: UniversePageProps) {
           <h1 className="mt-3 font-heading text-3xl font-semibold text-cream sm:text-5xl">
             {universe.label}
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-cream/80 sm:text-base">
-            {universe.description}
+          <p className="mt-2 max-w-2xl text-sm text-cream/80 sm:text-base">
+            {universe.tagline}
           </p>
         </div>
       </div>
 
-      {/* Produits */}
+      {/* Produits + filtres */}
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
-        <p className="mb-8 text-sm text-muted-foreground">
-          {products.length} création{products.length > 1 ? "s" : ""} disponible
-          {products.length > 1 ? "s" : ""}
-        </p>
-
         {products.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border py-16 text-center">
             <p className="font-heading text-lg">
@@ -85,11 +80,7 @@ export default async function UniversePage({ params }: UniversePageProps) {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <UniverseCatalog products={products} universe={universe.slug} />
         )}
       </div>
     </div>

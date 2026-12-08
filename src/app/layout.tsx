@@ -4,6 +4,7 @@ import { Inter, Playfair_Display } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { CartProvider } from "@/components/cart/cart-provider"
+import { Toaster } from "sonner"
 import { cn } from "@/lib/utils"
 import { SITE } from "@/lib/constants"
 
@@ -59,7 +60,14 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
-          <CartProvider>{children}</CartProvider>
+          <CartProvider>
+            {children}
+            <Toaster
+              richColors
+              position="top-center"
+              toastOptions={{ className: "font-sans" }}
+            />
+          </CartProvider>
         </ThemeProvider>
       </body>
     </html>

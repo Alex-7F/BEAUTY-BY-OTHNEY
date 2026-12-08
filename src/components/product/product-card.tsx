@@ -3,6 +3,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { ShoppingBag, Star } from "lucide-react"
+import { toast } from "sonner"
 
 import { useCart } from "@/components/cart/cart-provider"
 import { formatFCFA } from "@/lib/format"
@@ -16,6 +17,15 @@ interface ProductCardProps {
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCart()
   const universe = getUniverse(product.universe)
+  const outOfStock = product.stock <= 0
+
+  const handleQuickAdd = () => {
+    if (outOfStock) return
+    addItem({ product, quantity: 1 })
+    toast.success(`${product.name} ajouté au panier`, {
+      description: formatFCFA(product.price_fcfa),
+    })
+  }
 
   return (
     <article className="group flex flex-col">
@@ -35,9 +45,14 @@ export function ProductCard({ product }: ProductCardProps) {
               Coup de cœur
             </span>
           )}
-          {product.is_customizable && (
+          {product.is_customizable && !outOfStock && (
             <span className="rounded-full bg-cream/95 px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-wider text-espresso shadow-sm">
               Sur-mesure
+            </span>
+          )}
+          {outOfStock && (
+            <span className="rounded-full bg-espresso/80 px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-wider text-cream shadow-sm">
+              Rupture
             </span>
           )}
         </div>
@@ -83,9 +98,10 @@ export function ProductCard({ product }: ProductCardProps) {
           </span>
           <button
             type="button"
-            onClick={() => addItem(product)}
+            onClick={handleQuickAdd}
+            disabled={outOfStock}
             aria-label={`Ajouter ${product.name} au panier`}
-            className="flex size-9 items-center justify-center rounded-full bg-espresso text-cream transition-colors hover:bg-rose-deep hover:text-espresso focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne"
+            className="flex min-h-9 min-w-9 items-center justify-center rounded-full bg-espresso text-cream transition-colors hover:bg-rose-deep hover:text-espresso focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ShoppingBag className="size-4" />
           </button>

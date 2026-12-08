@@ -9,6 +9,11 @@ export type UniverseType =
   | "packaging"
   | "box-cadeaux"
 
+export interface ProductVariant {
+  label: string
+  options: string[]
+}
+
 export interface Product {
   id: string
   name: string
@@ -23,6 +28,12 @@ export interface Product {
   is_customizable: boolean
   /** Date ISO 8601. */
   created_at: string
+  /** Variantes optionnelles (taille, longueur, couleur…). */
+  variants?: ProductVariant[]
+  /** Conseil d'entretien / détails de confection. */
+  care_advice?: string
+  /** Délais de livraison au Bénin. */
+  delivery_timeline?: string
 }
 
 export interface SeasonalCampaign {
@@ -35,8 +46,27 @@ export interface SeasonalCampaign {
   discount_label?: string
 }
 
-/** Élément de panier côté client. */
+export type DeliveryZoneId =
+  | "cotonou"
+  | "abomey-calavi"
+  | "autres-villes"
+  | "retrait-atelier"
+
+/** Détails de personnalisation saisis par le client. */
+export interface CartPersonalization {
+  /** Texte personnalisé (nom/prénom/message/nom de marque). */
+  customText?: string
+  /** Choix de couleur/ruban/finition. */
+  ribbonColor?: string
+}
+
 export interface CartItem {
+  /** Identifiant stable unique par ligne (produit + variante + personnalisation). */
+  lineId: string
   product: Product
   quantity: number
+  /** Variantes sélectionnées, par libellé (ex: "Longueur" -> "24 pouces"). */
+  selectedVariants?: Record<string, string>
+  personalization?: CartPersonalization
 }
+

@@ -1,12 +1,19 @@
 "use client"
 
 import Image from "next/image"
+import Link from "next/link"
 import { useEffect } from "react"
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react"
 
 import { useCart } from "@/components/cart/cart-provider"
+import { DeliverySelector } from "@/components/cart/delivery-selector"
 import { Button } from "@/components/ui/button"
 import { formatFCFA } from "@/lib/format"
+import {
+  formatPersonalization,
+  formatSelectedVariants,
+} from "@/lib/cart-line"
+import { buildOrderMessage } from "@/lib/order-message"
 import { buildWhatsAppLink } from "@/lib/whatsapp"
 
 export function CartDrawer() {
@@ -14,6 +21,9 @@ export function CartDrawer() {
     items,
     count,
     subtotal,
+    deliveryZone,
+    deliveryFee,
+    total,
     isOpen,
     closeCart,
     removeItem,
@@ -38,17 +48,6 @@ export function CartDrawer() {
       document.body.style.overflow = originalOverflow
     }
   }, [isOpen, closeCart])
-
-  const orderMessage = [
-    "Bonjour BEAUTY BY OTHNEY, je souhaite commander :",
-    ...items.map(
-      (item) =>
-        `• ${item.quantity} × ${item.product.name} — ${formatFCFA(
-          item.product.price_fcfa * item.quantity,
-        )}`,
-    ),
-    `Total : ${formatFCFA(subtotal)}`,
-  ].join("\n")
 
   return (
     <div
@@ -102,106 +101,156 @@ export function CartDrawer() {
               <p className="max-w-[16rem] text-sm text-muted-foreground">
                 Parcourez nos univers et ajoutez vos coups de cœur.
               </p>
-              <Button onClick={closeCart} variant="outline" className="mt-2">
+              <Button onClick={closeCart} variant="outline" className="mt-2 min-h-11">
                 Continuer mes achats
               </Button>
             </div>
           ) : (
-            <ul className="flex flex-col gap-4">
-              {items.map((item) => (
-                <li
-                  key={item.product.id}
-                  className="flex gap-3 rounded-xl border border-border/70 bg-card p-2.5"
-                >
-                  <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
-                    <Image
-                      src={item.product.images[0]}
-                      alt={item.product.name}
-                      fill
-                      sizes="80px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="line-clamp-2 text-sm font-medium leading-snug">
-                      {item.product.name}
-                    </p>
-                    <p className="mt-0.5 text-sm font-semibold text-rose-deep">
-                      {formatFCFA(item.product.price_fcfa)}
-                    </p>
-                    <div className="mt-auto flex items-center justify-between pt-2">
-                      <div className="flex items-center rounded-full border border-border">
-                        <button
-                          type="button"
-                          aria-label="Diminuer la quantité"
-                          onClick={() =>
-                            updateQuantity(
-                              item.product.id,
-                              item.quantity - 1,
-                            )
-                          }
-                          className="p-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                          <Minus className="size-3.5" />
-                        </button>
-                        <span className="w-7 text-center text-sm font-medium">
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label="Augmenter la quantité"
-                          onClick={() =>
-                            updateQuantity(
-                              item.product.id,
-                              item.quantity + 1,
-                            )
-                          }
-                          className="p-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                          <Plus className="size-3.5" />
-                        </button>
+            <div className="flex flex-col gap-5">
+              <ul className="flex flex-col gap-4">
+                {items.map((item) => {
+                  const variants = formatSelectedVariants(
+                    item.selectedVariants,
+                  )
+                  const personalization = formatPersonalization(
+                    item.personalization,
+                  )
+                  return (
+                    <li
+                      key={item.lineId}
+                      className="flex gap-3 rounded-xl border border-border/70 bg-card p-2.5"
+                    >
+                      <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
+                        <Image
+                          src={item.product.images[0]}
+                          alt={item.product.name}
+                          fill
+                          sizes="80px"
+                          className="object-cover"
+                        />
                       </div>
-                      <button
-                        type="button"
-                        aria-label={`Retirer ${item.product.name}`}
-                        onClick={() => removeItem(item.product.id)}
-                        className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <p className="line-clamp-2 text-sm font-medium leading-snug">
+                          {item.product.name}
+                        </p>
+                        {variants ? (
+                          <p className="mt-0.5 text-[0.7rem] text-muted-foreground">
+                            {variants}
+                          </p>
+                        ) : null}
+                        {personalization ? (
+                          <p className="mt-0.5 line-clamp-2 text-[0.7rem] text-rose-deep">
+                            {personalization}
+                          </p>
+                        ) : null}
+                        <p className="mt-1 text-sm font-semibold text-rose-deep">
+                          {formatFCFA(item.product.price_fcfa * item.quantity)}
+                        </p>
+                        <div className="mt-auto flex items-center justify-between pt-2">
+                          <div className="flex items-center rounded-full border border-border">
+                            <button
+                              type="button"
+                              aria-label="Diminuer la quantité"
+                              onClick={() =>
+                                updateQuantity(
+                                  item.lineId,
+                                  item.quantity - 1,
+                                )
+                              }
+                              className="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                              <Minus className="size-3.5" />
+                            </button>
+                            <span className="w-7 text-center text-sm font-medium">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label="Augmenter la quantité"
+                              onClick={() =>
+                                updateQuantity(
+                                  item.lineId,
+                                  item.quantity + 1,
+                                )
+                              }
+                              className="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                              <Plus className="size-3.5" />
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label={`Retirer ${item.product.name}`}
+                            onClick={() => removeItem(item.lineId)}
+                            className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+
+              <div className="rounded-xl border border-border/70 bg-muted/40 p-3">
+                <DeliverySelector compact />
+              </div>
+            </div>
           )}
         </div>
 
         {items.length > 0 && (
-          <footer className="border-t border-border px-5 py-4">
-            <div className="mb-3 flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Sous-total</span>
-              <span className="font-heading text-xl font-semibold">
-                {formatFCFA(subtotal)}
-              </span>
-            </div>
+          <footer className="border-t border-border bg-background px-5 py-4">
+            <dl className="mb-3 flex flex-col gap-1 text-sm">
+              <div className="flex items-center justify-between">
+                <dt className="text-muted-foreground">Sous-total</dt>
+                <dd>{formatFCFA(subtotal)}</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-muted-foreground">Livraison</dt>
+                <dd>
+                  {deliveryFee === 0 ? (
+                    <span className="text-emerald-600">Gratuit</span>
+                  ) : (
+                    formatFCFA(deliveryFee)
+                  )}
+                </dd>
+              </div>
+              <div className="mt-1 flex items-center justify-between border-t border-border pt-2">
+                <dt className="font-semibold">Total</dt>
+                <dd className="font-heading text-xl font-semibold">
+                  {formatFCFA(total)}
+                </dd>
+              </div>
+            </dl>
+
             <a
-              href={buildWhatsAppLink(orderMessage)}
+              href={buildWhatsAppLink(buildOrderMessage(items, deliveryZone))}
               target="_blank"
               rel="noopener noreferrer"
               className="block"
             >
-              <Button className="w-full bg-espresso text-cream hover:bg-espresso/90">
+              <Button className="h-12 w-full bg-espresso text-cream hover:bg-espresso/90">
                 Commander via WhatsApp
               </Button>
             </a>
-            <button
-              type="button"
-              onClick={clearCart}
-              className="mt-2 w-full text-center text-xs text-muted-foreground underline-offset-4 hover:underline"
-            >
-              Vider le panier
-            </button>
+            <div className="mt-2 flex items-center justify-between">
+              <Link
+                href="/panier"
+                onClick={closeCart}
+                className="inline-flex min-h-10 items-center text-sm font-medium text-rose-deep underline-offset-4 hover:underline"
+              >
+                Voir le panier
+              </Link>
+              <button
+                type="button"
+                onClick={clearCart}
+                className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+              >
+                Vider le panier
+              </button>
+            </div>
           </footer>
         )}
       </aside>

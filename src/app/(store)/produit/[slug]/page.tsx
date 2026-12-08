@@ -1,10 +1,17 @@
 import type { Metadata } from "next"
-import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ChevronRight, Scissors, ShieldCheck, Star, Truck } from "lucide-react"
+import {
+  ChevronDown,
+  ChevronRight,
+  Scissors,
+  ShieldCheck,
+  Star,
+  Truck,
+} from "lucide-react"
 
-import { AddToCart } from "@/components/product/add-to-cart"
+import { ProductConfigurator } from "@/components/product/product-configurator"
+import { ProductGallery } from "@/components/product/product-gallery"
 import { ProductCard } from "@/components/product/product-card"
 import { formatFCFA } from "@/lib/format"
 import {
@@ -45,9 +52,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
     .filter((item) => item.id !== product.id)
     .slice(0, 4)
 
-  const details: { icon: typeof Scissors; label: string }[] = [
-    { icon: Scissors, label: product.is_customizable ? "Personnalisable" : "Prêt à porter" },
-    { icon: ShieldCheck, label: "Paiement sécurisé Mobile Money" },
+  const careAdvice =
+    product.care_advice ??
+    "Nettoyage doux recommandé, à conserver dans son emballage d'origine pour préserver sa qualité."
+  const deliveryTimeline =
+    product.delivery_timeline ??
+    "Expédition sous 48 h. Livraison à Cotonou en 24 h et partout au Bénin en 2 à 4 jours."
+
+  const trust: { icon: typeof Scissors; label: string }[] = [
+    {
+      icon: Scissors,
+      label: product.is_customizable ? "Personnalisable" : "Prêt à porter",
+    },
+    { icon: ShieldCheck, label: "Paiement Mobile Money" },
     { icon: Truck, label: "Livraison partout au Bénin" },
   ]
 
@@ -72,24 +89,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
       </nav>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-14">
-        {/* Visuel */}
-        <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-muted">
-          <Image
-            src={product.images[0]}
-            alt={product.name}
-            fill
-            priority
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            className="object-cover"
-          />
-          {product.is_featured && (
-            <span className="absolute left-4 top-4 rounded-full bg-champagne px-3 py-1 text-[0.65rem] font-bold uppercase tracking-wider text-espresso">
-              Coup de cœur
-            </span>
-          )}
-        </div>
+        <ProductGallery images={product.images} name={product.name} />
 
-        {/* Informations */}
         <div className="flex flex-col">
           <span className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-rose-deep">
             {universe?.label}
@@ -100,47 +101,72 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
           <div className="mt-3 flex items-center gap-1">
             {Array.from({ length: 5 }).map((_, index) => (
-              <Star key={index} className="size-4 fill-champagne text-champagne" />
+              <Star
+                key={index}
+                className="size-4 fill-champagne text-champagne"
+              />
             ))}
             <span className="ml-2 text-xs text-muted-foreground">
               Qualité premium
             </span>
           </div>
 
-          <p className="mt-5 text-4xl font-semibold text-rose-deep sm:text-5xl">
+          <p className="mt-5 font-heading text-4xl font-semibold text-rose-deep sm:text-5xl">
             {formatFCFA(product.price_fcfa)}
           </p>
 
-          <p className="mt-5 leading-relaxed text-muted-foreground">
+          <p className="mt-4 leading-relaxed text-muted-foreground">
             {product.description}
           </p>
 
-          {product.is_customizable && (
-            <p className="mt-4 rounded-xl bg-primary/30 px-4 py-3 text-sm text-espresso">
-              Cette pièce peut être personnalisée selon vos envies. Notre équipe
-              vous accompagne pour une création unique.
-            </p>
-          )}
-
           <div className="mt-7">
-            <AddToCart product={product} />
+            <ProductConfigurator product={product} />
           </div>
 
           <ul className="mt-8 grid gap-3 border-t border-border pt-6 sm:grid-cols-3">
-            {details.map((detail) => {
-              const Icon = detail.icon
+            {trust.map((item) => {
+              const Icon = item.icon
               return (
                 <li
-                  key={detail.label}
+                  key={item.label}
                   className="flex items-center gap-2 text-xs text-muted-foreground"
                 >
                   <Icon className="size-4 text-rose-deep" />
-                  {detail.label}
+                  {item.label}
                 </li>
               )
             })}
           </ul>
         </div>
+      </div>
+
+      {/* Accordéons */}
+      <div className="mt-12 grid gap-3 sm:grid-cols-2">
+        <details className="group rounded-2xl border border-border bg-card p-0">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-5 py-3 text-sm font-semibold">
+            <span className="flex items-center gap-2">
+              <Scissors className="size-4 text-rose-deep" />
+              Conseils d&apos;entretien & détails de confection
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <p className="border-t border-border px-5 py-4 text-sm leading-relaxed text-muted-foreground">
+            {careAdvice}
+          </p>
+        </details>
+
+        <details className="group rounded-2xl border border-border bg-card p-0">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-2 px-5 py-3 text-sm font-semibold">
+            <span className="flex items-center gap-2">
+              <Truck className="size-4 text-rose-deep" />
+              Délais de livraison au Bénin
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <p className="border-t border-border px-5 py-4 text-sm leading-relaxed text-muted-foreground">
+            {deliveryTimeline}
+          </p>
+        </details>
       </div>
 
       {/* Suggestions */}
