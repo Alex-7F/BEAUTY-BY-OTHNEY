@@ -62,16 +62,6 @@ export default async function AdminLoginPage() {
             Connexion sécurisée par session chiffrée
           </p>
         </div>
-
-        <div className="mt-4 rounded-2xl border border-dashed border-champagne/60 bg-champagne/10 p-3 text-center text-xs text-espresso/80">
-          <p className="inline-flex items-center gap-1.5 font-medium">
-            <Sparkles className="size-3.5 text-champagne" aria-hidden />
-            Accès de démonstration
-          </p>
-          <p className="mt-1 font-mono text-[0.7rem] text-espresso">
-            admin@beautybyothney.com · admin2025
-          </p>
-        </div>
       </div>
     </div>
   )

@@ -123,7 +123,7 @@ export async function getStorefrontProducts(): Promise<Product[]> {
       .eq("is_visible", true)
       .order("created_at", { ascending: false })
 
-    if (error || !data) return PRODUCTS
+    if (error || !data || data.length === 0) return PRODUCTS
     return (data as ProductRow[]).map(mapProductRow)
   } catch {
     return PRODUCTS
@@ -145,8 +145,8 @@ export async function getStorefrontProductBySlug(
       .eq("is_visible", true)
       .maybeSingle()
 
-    if (error) return getProductBySlug(slug)
-    return data ? mapProductRow(data as ProductRow) : undefined
+    if (error || !data) return getProductBySlug(slug)
+    return mapProductRow(data as ProductRow)
   } catch {
     return getProductBySlug(slug)
   }
@@ -168,8 +168,8 @@ export async function getStorefrontActiveCampaign(): Promise<
       .limit(1)
       .maybeSingle()
 
-    if (error) return normalizeCampaign(getActiveCampaign())
-    return data ? mapCampaignRow(data as CampaignRow) : undefined
+    if (error || !data) return normalizeCampaign(getActiveCampaign())
+    return mapCampaignRow(data as CampaignRow)
   } catch {
     return normalizeCampaign(getActiveCampaign())
   }
@@ -189,8 +189,8 @@ export async function getStorefrontCampaignBySlug(
       .eq("slug", slug)
       .maybeSingle()
 
-    if (error) return normalizeCampaign(getCampaignBySlug(slug))
-    return data ? mapCampaignRow(data as CampaignRow) : undefined
+    if (error || !data) return normalizeCampaign(getCampaignBySlug(slug))
+    return mapCampaignRow(data as CampaignRow)
   } catch {
     return normalizeCampaign(getCampaignBySlug(slug))
   }
