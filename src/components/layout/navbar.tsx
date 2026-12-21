@@ -80,43 +80,26 @@ export function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/65">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          {/* Menu mobile */}
-          <button
-            type="button"
-            aria-label="Ouvrir le menu"
-            onClick={() => setIsMenuOpen(true)}
-            className="rounded-full p-2 text-foreground transition-colors hover:bg-secondary lg:hidden"
-          >
-            <Menu className="size-5" />
-          </button>
-
-          {/* Logo */}
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 md:h-auto md:px-6 md:py-3">
           <Link
             href="/"
             aria-label="BEAUTY BY OTHNEY — Accueil"
-            className="group flex items-center gap-3"
+            className="group flex min-w-0 items-center gap-2.5 md:gap-3"
           >
             <Image
               src="/logo.jpeg"
               alt="Beauty by Othney"
               width={50}
               height={50}
-              className="h-11 w-11 rounded-full border border-[#EFE6D2] object-cover shadow-sm sm:h-12 sm:w-12"
+              className="h-10 w-10 shrink-0 rounded-full border border-[#EFE6D2] object-cover shadow-sm md:h-11 md:w-11"
               priority
             />
-            <span className="hidden flex-col leading-none sm:flex">
-              <span className="font-heading text-lg font-semibold tracking-[0.2em]">
-                BEAUTY
-              </span>
-              <span className="mt-1 text-[0.55rem] font-medium tracking-[0.45em] text-muted-foreground">
-                BY OTHNEY
-              </span>
+            <span className="truncate font-heading text-base font-semibold tracking-wide text-[#1A1A1A] md:text-lg md:tracking-[0.2em]">
+              BEAUTY BY OTHNEY
             </span>
           </Link>
 
-          {/* Navigation desktop */}
-          <nav className="hidden items-center gap-7 lg:flex">
+          <nav className="hidden items-center gap-4 md:flex lg:gap-7">
             {UNIVERSES.map((universe) => {
               const href = `/univers/${universe.slug}`
               const isActive = pathname === href
@@ -139,14 +122,13 @@ export function Navbar() {
             })}
           </nav>
 
-          {/* Actions */}
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 md:gap-1">
             <button
               type="button"
               aria-label="Rechercher"
               aria-expanded={isSearchOpen}
               onClick={openSearch}
-              className="rounded-full p-2 text-foreground transition-colors hover:bg-secondary"
+              className="hidden min-h-11 min-w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary md:flex"
             >
               <Search className="size-5" />
             </button>
@@ -154,14 +136,22 @@ export function Navbar() {
               type="button"
               aria-label={`Panier (${count} article${count > 1 ? "s" : ""})`}
               onClick={openCart}
-              className="relative rounded-full p-2 text-foreground transition-colors hover:bg-secondary"
+              className="relative flex min-h-11 min-w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary"
             >
               <ShoppingBag className="size-5" />
               {count > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[0.6rem] font-bold text-espresso shadow-sm">
+                <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-[#f3b5e8] bg-[#FACBF1] px-1 text-[0.6rem] font-bold text-[#1A1A1A] shadow-sm">
                   {count}
                 </span>
               )}
+            </button>
+            <button
+              type="button"
+              aria-label="Ouvrir le menu"
+              onClick={() => setIsMenuOpen(true)}
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary md:hidden"
+            >
+              <Menu className="size-5" />
             </button>
           </div>
         </div>
@@ -244,7 +234,7 @@ export function Navbar() {
       {/* Tiroir mobile */}
       <div
         aria-hidden={!isMenuOpen}
-        className={`fixed inset-0 z-[60] lg:hidden ${
+        className={`fixed inset-0 z-[60] md:hidden ${
           isMenuOpen ? "" : "pointer-events-none"
         }`}
       >
