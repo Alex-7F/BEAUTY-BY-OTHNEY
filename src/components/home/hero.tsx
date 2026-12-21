@@ -26,7 +26,7 @@ export function Hero() {
         <div className="max-w-xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-[#f3b5e8] bg-[#FACBF1] px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#1A1A1A]">
             <Sparkles className="size-3.5 text-[#1A1A1A]" />
-            Maison de beauté · Cotonou, Bénin
+            Maison de beauté · Calavi, Bénin
           </span>
 
           <h1 className="mt-5 font-heading text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
