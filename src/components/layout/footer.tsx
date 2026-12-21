@@ -9,7 +9,7 @@ const TIKTOK_URL = "https://www.tiktok.com/@beautybyothney"
 
 export function Footer() {
   return (
-    <footer className="mt-20 bg-espresso text-cream">
+    <footer className="mt-20 border-t-4 border-[#FACBF1] bg-espresso text-cream">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Marque */}
@@ -34,7 +34,7 @@ export function Footer() {
             <p className="mt-4 max-w-xs font-heading text-base italic text-primary">
               Style pour tous, en toute occasion
             </p>
-            <p className="mt-3 text-[0.68rem] font-semibold uppercase tracking-[0.24em] text-accent">
+            <p className="mt-3 text-[0.68rem] font-semibold uppercase tracking-[0.24em] text-[#FACBF1]">
               GLOW • ÉLÉGANCE • STYLE
             </p>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-cream/70">
@@ -47,7 +47,7 @@ export function Footer() {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-espresso transition-colors hover:bg-primary/85"
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#FACBF1] px-4 py-2 text-sm font-bold text-[#1A1A1A] shadow-md transition-transform hover:scale-105 hover:bg-[#f7b6ec]"
             >
               <MessageCircle className="size-4" />
               Discuter sur WhatsApp
@@ -56,7 +56,7 @@ export function Footer() {
 
           {/* Univers */}
           <nav aria-label="Nos univers" className="flex flex-col gap-3">
-            <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-accent">
+            <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#FACBF1]">
               Nos univers
             </h3>
             {UNIVERSES.map((universe) => (
@@ -72,7 +72,7 @@ export function Footer() {
 
           {/* Informations */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-accent">
+            <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#FACBF1]">
               Contact
             </h3>
             <span className="flex items-start gap-2 text-sm text-cream/75">
@@ -104,7 +104,7 @@ export function Footer() {
 
           {/* Paiements */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-accent">
+            <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#FACBF1]">
               Paiements acceptés
             </h3>
             <div className="flex flex-wrap gap-2">

@@ -22,10 +22,10 @@ export function Hero() {
         className="pointer-events-none absolute -right-16 bottom-0 size-80 rounded-full bg-accent/15 blur-3xl"
       />
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-10 bg-gradient-to-br from-primary/35 via-background to-background px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:py-28">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 bg-gradient-to-b from-[#FACBF1]/40 via-[#EFE6D2]/25 to-background px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:py-28">
         <div className="max-w-xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary bg-primary px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-espresso">
-            <Sparkles className="size-3.5 text-espresso" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#f3b5e8] bg-[#FACBF1] px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#1A1A1A]">
+            <Sparkles className="size-3.5 text-[#1A1A1A]" />
             Maison de beauté · Cotonou, Bénin
           </span>
 
@@ -43,7 +43,7 @@ export function Hero() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               href="#univers"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-espresso transition-colors hover:bg-primary/85"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FACBF1] px-6 py-3 text-sm font-bold text-[#1A1A1A] shadow-md transition-transform hover:scale-105 hover:bg-[#f7b6ec]"
             >
               Explorer les Univers
               <ArrowRight className="size-4" />
@@ -79,7 +79,7 @@ export function Hero() {
 
         {/* Visuel */}
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border-4 border-primary shadow-xl">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border-4 border-[#FACBF1] shadow-2xl">
             <Image
               src={HERO_IMAGE}
               alt="Univers beauté BEAUTY BY OTHNEY"
@@ -90,7 +90,7 @@ export function Hero() {
             />
           </div>
 
-          <div className="absolute -bottom-6 -left-4 hidden w-40 -rotate-[4deg] overflow-hidden rounded-2xl border-4 border-primary shadow-lg sm:block">
+          <div className="absolute -bottom-6 -left-4 hidden w-40 -rotate-[4deg] overflow-hidden rounded-2xl border-4 border-[#FACBF1] shadow-lg sm:block">
             <div className="relative aspect-square">
               <Image
                 src={HERO_IMAGE_ALT}
@@ -102,7 +102,7 @@ export function Hero() {
             </div>
           </div>
 
-          <div className="absolute -right-2 top-6 rounded-2xl border border-primary bg-primary/95 px-4 py-3 text-espresso shadow-lg backdrop-blur">
+          <div className="absolute -right-2 top-6 rounded-2xl border border-[#f3b5e8] bg-[#FACBF1]/95 px-4 py-3 text-espresso shadow-lg backdrop-blur">
             <p className="font-heading text-sm font-semibold">Sur-mesure</p>
             <p className="text-[0.7rem] text-muted-foreground">à votre image</p>
           </div>

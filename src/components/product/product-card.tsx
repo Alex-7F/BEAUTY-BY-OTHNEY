@@ -42,12 +42,12 @@ export function ProductCard({ product }: ProductCardProps) {
         {/* Badges */}
         <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-col items-start gap-1.5">
           {product.is_featured && (
-            <span className="rounded-full bg-accent px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-wider text-espresso shadow-sm">
+            <span className="rounded-full bg-[#FACBF1] px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-wider text-[#1A1A1A] shadow-sm">
               Coup de cœur
             </span>
           )}
           {product.is_customizable && !outOfStock && (
-            <span className="rounded-full bg-secondary/95 px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-wider text-espresso shadow-sm">
+            <span className="rounded-full bg-[#7FB7BE] px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-wider text-[#1A1A1A] shadow-sm">
               Sur-mesure
             </span>
           )}
@@ -85,7 +85,7 @@ export function ProductCard({ product }: ProductCardProps) {
           {Array.from({ length: 5 }).map((_, index) => (
             <Star
               key={index}
-              className="size-3 fill-primary text-rose-deep"
+              className="size-3 fill-[#FACBF1] text-[#7FB7BE]"
             />
           ))}
           <span className="ml-1 text-[0.7rem] text-muted-foreground">
@@ -102,7 +102,7 @@ export function ProductCard({ product }: ProductCardProps) {
             onClick={handleQuickAdd}
             disabled={outOfStock}
             aria-label={`Ajouter ${product.name} au panier`}
-            className="flex min-h-9 min-w-9 items-center justify-center rounded-full bg-primary text-espresso transition-colors hover:bg-secondary hover:text-espresso focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex min-h-9 min-w-9 items-center justify-center rounded-full bg-[#FACBF1] text-[#1A1A1A] shadow-md transition-transform hover:scale-105 hover:bg-[#f7b6ec] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ShoppingBag className="size-4" />
           </button>
