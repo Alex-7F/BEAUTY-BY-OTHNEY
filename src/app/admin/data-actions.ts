@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { getSession } from "@/lib/auth"
 import { ensureSeedData } from "@/lib/data"
 import { uniqueSlug } from "@/lib/slug"
 import {
@@ -20,6 +21,13 @@ import type {
   OrderStatus,
 } from "@/types/admin"
 
+async function requireAdmin(): Promise<void> {
+  const session = await getSession()
+  if (!session) {
+    throw new Error("Accès non autorisé")
+  }
+}
+
 function revalidateStorefront() {
   revalidatePath("/", "layout")
   revalidatePath("/")
@@ -33,12 +41,14 @@ const NOT_CONFIGURED =
 
 /** Charge l'état admin complet (seed automatique si tables vides). */
 export async function loadAdminSnapshotAction(): Promise<AdminState | null> {
+  await requireAdmin()
   await ensureSeedData()
   return fetchAdminSnapshot()
 }
 
 /** Server Action explicite pour (re)amorcer la base. */
 export async function seedDatabaseAction(): Promise<MutationResult> {
+  await requireAdmin()
   const seeded = await ensureSeedData()
   if (!seeded) {
     return { ok: false, error: NOT_CONFIGURED }
@@ -55,6 +65,7 @@ export async function updateProductPriceAction(
   id: string,
   price: number,
 ): Promise<MutationResult> {
+  await requireAdmin()
   const client = supabaseAdmin
   if (!client) return { ok: false, error: NOT_CONFIGURED }
 
@@ -73,6 +84,7 @@ export async function updateProductStockAction(
   id: string,
   stock: number,
 ): Promise<MutationResult> {
+  await requireAdmin()
   const client = supabaseAdmin
   if (!client) return { ok: false, error: NOT_CONFIGURED }
 
@@ -91,6 +103,7 @@ export async function updateProductVisibilityAction(
   id: string,
   isVisible: boolean,
 ): Promise<MutationResult> {
+  await requireAdmin()
   const client = supabaseAdmin
   if (!client) return { ok: false, error: NOT_CONFIGURED }
 
@@ -108,6 +121,7 @@ export async function updateProductDetailsAction(
   id: string,
   input: AdminProductInput,
 ): Promise<MutationResult> {
+  await requireAdmin()
   const client = supabaseAdmin
   if (!client) return { ok: false, error: NOT_CONFIGURED }
 
@@ -135,9 +149,18 @@ export async function updateProductDetailsAction(
   return { ok: true, product: mapProductRow(data as ProductRow) }
 }
 
+/* Alias demandé par audit (nom générique). */
+export async function updateProductAction(
+  id: string,
+  input: AdminProductInput,
+): Promise<MutationResult> {
+  return updateProductDetailsAction(id, input)
+}
+
 export async function createProductAction(
   input: AdminProductInput,
 ): Promise<MutationResult> {
+  await requireAdmin()
   const client = supabaseAdmin
   if (!client) return { ok: false, error: NOT_CONFIGURED }
 
@@ -178,6 +201,7 @@ export async function createProductAction(
 export async function deleteProductAction(
   id: string,
 ): Promise<MutationResult> {
+  await requireAdmin()
   const client = supabaseAdmin
   if (!client) return { ok: false, error: NOT_CONFIGURED }
 
@@ -195,6 +219,7 @@ export async function updateCampaignAction(
   id: string,
   patch: CampaignPatch,
 ): Promise<MutationResult> {
+  await requireAdmin()
   const client = supabaseAdmin
   if (!client) return { ok: false, error: NOT_CONFIGURED }
 
@@ -235,6 +260,7 @@ export async function updateOrderStatusAction(
   id: string,
   status: OrderStatus,
 ): Promise<MutationResult> {
+  await requireAdmin()
   const client = supabaseAdmin
   if (!client) return { ok: false, error: NOT_CONFIGURED }
 

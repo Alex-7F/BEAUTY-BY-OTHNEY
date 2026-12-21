@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto"
 import { cookies } from "next/headers"
 
 import {
@@ -8,24 +9,44 @@ import {
   type SessionPayload,
 } from "@/lib/session-token"
 
-/**
- * Identifiants administrateur (surchargés par variables d'environnement).
- * Valeurs par défaut documentées pour la démo / preview :
- *   admin@beautybyothney.com / admin2025
- */
-export const ADMIN_EMAIL = (
-  process.env.ADMIN_EMAIL ?? "admin@beautybyothney.com"
-).toLowerCase()
-export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "admin2025"
+const DEFAULT_DEV_EMAIL = "admin@beautybyothney.com"
+const DEFAULT_DEV_PASSWORD = "admin2025"
+
+function getAdminEmail(): string {
+  const value = process.env.ADMIN_EMAIL?.trim().toLowerCase()
+  if (process.env.NODE_ENV === "production") {
+    if (!value) throw new Error("ADMIN_EMAIL manquant en production.")
+    return value
+  }
+  return value || DEFAULT_DEV_EMAIL
+}
+
+function getAdminPassword(): string {
+  const value = process.env.ADMIN_PASSWORD
+  if (process.env.NODE_ENV === "production") {
+    if (!value || value.length < 8) {
+      throw new Error("ADMIN_PASSWORD manquant ou trop court en production.")
+    }
+    return value
+  }
+  return value || DEFAULT_DEV_PASSWORD
+}
+
+function safeEqualText(a: string, b: string): boolean {
+  const digestA = createHash("sha256").update(a).digest()
+  const digestB = createHash("sha256").update(b).digest()
+  return timingSafeEqual(digestA, digestB)
+}
 
 export function isValidCredentials(
   email: string,
   password: string,
 ): boolean {
-  return (
-    email.trim().toLowerCase() === ADMIN_EMAIL &&
-    password === ADMIN_PASSWORD
-  )
+  const expectedEmail = getAdminEmail()
+  const expectedPassword = getAdminPassword()
+  const emailOk = safeEqualText(email.trim().toLowerCase(), expectedEmail)
+  const passwordOk = safeEqualText(password, expectedPassword)
+  return emailOk && passwordOk
 }
 
 export async function getSession(): Promise<SessionPayload | null> {

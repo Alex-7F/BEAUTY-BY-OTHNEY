@@ -1,0 +1,161 @@
+Génère une présentation professionnelle de 10 diapositives au format Présentation (16:9), avec un design moderne, épuré et corporate (thème orienté Tech / Conseil B2B, teintes bleu Salesforce, gris ardoise et blanc). Utilise des cartes comparatives, des encadrés KPI, des icônes explicites et des tableaux lisibles pour chaque carte.
+
+Langue : Français.
+Auteur : Alex Capochichi
+Projet : Soutenance Salesforce TC-05 — Refonte d'un Data Model dégradé
+
+---
+
+### Slide 1 : Titre & Introduction
+
+**Titre :** Audit & Refonte du Modèle de Données Salesforce
+**Sous-titre :** Rationalisation d'architecture, intégrité relationnelle et gouvernance des données
+**Présenté par :** Alex Capochichi — Consultant & Administrateur Salesforce
+**Organisation :** KPS GROUP | Académie KPS Technologies
+**Badge visuel :** Soutenance Technique SALESFORCE-TC-05
+**Objectif :** Éliminer la dette technique, restaurer la vision client 360° et sécuriser 100 % des flux de commandes.
+
+---
+
+### Slide 2 : Contexte & Symptômes Métier (AS-IS)
+
+**Titre :** Un modèle hérité sans gouvernance : Les impacts métier
+**Disposition :** 2 colonnes avec icônes d'alerte
+
+- **Origine du problème :**
+  - Croissance non contrôlée de l'organisation Salesforce.
+  - Multiplication d'initiatives isolées (Shadow IT) par différentes équipes.
+  - Création anarchique d'objets personnalisés au détriment des standards.
+- **Conséquences opérationnelles directes :**
+  - **Vision client éclatée :** Coordonnées et adresses réparties entre deux objets différents.
+  - **Rapports financiers faussés :** Impossible de consolider le chiffre d'affaires par client.
+  - **Confusion des utilisateurs :** Incertitude quotidienne sur les objets à renseigner.
+  - **Insécurité des commandes :** Ventes rattachées à des codes sans contrôle système.
+
+---
+
+### Slide 3 : Diagnostic chiffré : Les 4 failles majeures
+
+**Titre :** État des lieux : 4 défaillances critiques relevées
+**Disposition :** Grille de 4 cartes avec métriques en évidence
+
+- **1. Duplication d'Objets (Shadow IT) [CRITIQUE] :**
+  - `Client__c` et `Interlocuteur__c` dupliquent inutilement `Account` et `Contact`.
+  - Adresses isolées dans l'objet custom et absentes d'Account.
+- **2. Rupture d'Intégrité Relationnelle [CRITIQUE] :**
+  - 0 % de Lookup natif. Commandes liées par de simples textes libres.
+  - Commande CMD-0006 (1 500 €) rattachée à un code inexistant CLI-404 (Commande orpheline).
+- **3. Qualité Dégradée & Doublons [MAJEURE] :**
+  - 37,5 % de comptes en doublon (Acme France, Beta Logistics, Kora Digital).
+  - Statuts contradictoires sur la même entité (Prospect vs Actif).
+- **4. Anarchie des Listes de Sélection [MAJEURE] :**
+  - 100 % des picklists violent le référentiel officiel (codes ISO, oublis d'accents, statuts hors normes).
+
+---
+
+### Slide 4 : Architecture Cible (TO-BE) : Le principe "Standard-First"
+
+**Titre :** Modèle Cible TO-BE : Retour aux fondamentaux Salesforce
+**Disposition :** Schéma d'architecture relationnelle et cartes récapitulatives
+
+- **Le modèle relationnel cible :**
+  - `Account` (Standard) ➔ Référentiel central enrichi des adresses standards et de Code_Client__c (External ID).
+  - `Contact` (Standard) ➔ Rattaché via AccountId standard, enrichi des téléphones mobiles.
+  - `Commande__c` (ou `Order`) ➔ Relation Lookup OBLIGATOIRE vers Account (fin du texte libre).
+  - `Product2` (Standard) ➔ Catalogue des 4 articles vendus (remplace le texte brut).
+- **Décision forte d'architecture :**
+  - Dépréciation et suppression définitive des objets legacy `Client__c` et `Interlocuteur__c`.
+  - Réduction drastique du TCO (Coût Total de Possession) et conformité native avec l'écosystème Salesforce.
+
+---
+
+### Slide 5 : Décisions Techniques & Justification des Arbitrages
+
+**Titre :** Arbitrages de conception : Justifications et compromis
+**Disposition :** 3 cartes comparatives
+
+- **1. Lookup Requis vs Master-Detail :**
+  - _Choix :_ Lookup obligatoire sur les commandes.
+  - _Justification :_ Évite la suppression en cascade irréversible d'historiques comptables en cas de suppression accidentelle d'un compte parent.
+- **2. Remplacement du texte libre par des clés relationnelles :**
+  - _Choix :_ Suppression des champs ID texte au profit des vraies relations Salesforce.
+  - _Bénéfice :_ Rétablissement immédiat des listes associées et des calculs Roll-Up de chiffre d'affaires.
+- **3. Verrouillage strict des Picklists (Restricted Picklists) :**
+  - _Choix :_ Activation de l'option de restriction stricte sur les 4 listes du référentiel.
+  - _Valeurs cibles :_ Pays (France, Belgique, Bénin) | Segments (PME, Grand compte).
+
+---
+
+### Slide 6 : Stratégie de Migration & Traitement des Données Sensibles
+
+**Titre :** Migration des données : Traitement des cas complexes
+**Disposition :** Tableau ou cartes de mapping avec KPI financier
+
+- **Règle du Golden Record (Survivant) :**
+  - Fusion des doublons de comptes vers la graphie la plus propre avec transfert des historiques de commandes.
+- **Cas critique de la commande orpheline CMD-0006 (1 500 €) :**
+  - Aucune purge arbitraire (interdite pour la traçabilité comptable).
+  - Mise en quarantaine sur un compte technique d'attente : `[ATTENTE] Anomalies Commandes Inconnues`.
+- **Élimination de la pollution :**
+  - Exclusion définitive du compte de test CLI-999.
+- **Indicateur clé de succès financier :**
+  - **Chiffre d'Affaires total : 52 100,00 €** intégralement préservé (Écart de migration = 0 €).
+
+---
+
+### Slide 7 : Séquence de Déploiement & Sécurisation (Rollback)
+
+**Titre :** Plan de bascule ordonné et gestion du risque
+**Disposition :** Frise chronologique (Timeline 4 étapes) + Encadré Sécurité
+
+- **Ordre chronologique d'injection (Intégrité des dépendances) :**
+  1. _Étape 1 :_ Produits (`Product2`) ➔ Création du catalogue d'articles.
+  2. _Étape 2 :_ Comptes (`Account`) ➔ Upsert des Golden Records via External ID.
+  3. _Étape 3 :_ Contacts (`Contact`) ➔ Insertion et liaison automatique via AccountId.
+  4. _Étape 4 :_ Commandes assainies ➔ Injection avec Lookup obligatoire vers Account.
+- **Plan de Rollback & Filet de sécurité :**
+  - Export CSV complet et horodaté de toutes les tables avant injection.
+  - Maintien des objets legacy en Lecture Seule (Read-Only) pendant 60 jours avant suppression physique.
+
+---
+
+### Slide 8 : Recette & Démonstration dans l'Org (Live Demo)
+
+**Titre :** Contrôles préventifs implémentés & Vérifications en direct
+**Disposition :** Checklist de tests validés avec badges de succès
+
+- **Garde-fous opérationnels dans l'environnement de test :**
+  - [x] **Intégrité Picklist :** Blocage immédiat des valeurs hors normes (`FR`, `Enterprise`).
+  - [x] **Intégrité Relationnelle :** Rejet systématique de toute commande créée sans compte lié.
+  - [x] **Gestion des Doublons :** Règle Duplicate Rule active (Action : Block sur nom et téléphone).
+  - [x] **Qualité Contact :** Validation Rule active sur le format des adresses e-mail.
+- **Transition Démo :** Organisation Salesforce KPS GROUP ouverte et prête pour les tests en direct devant le jury.
+
+---
+
+### Slide 9 : Conduite du Changement & Gouvernance Future
+
+**Titre :** Adoption utilisateurs et pérennité du modèle
+**Disposition :** 2 colonnes
+
+- **Accompagnement des équipes commerciales :**
+  - Masquage progressif des anciens onglets customs pour orienter naturellement vers `Account`.
+  - Présentations de page (Page Layouts) allégées et suppression des champs obsolètes.
+  - Session de prise en main de 30 minutes sur la navigation dans la vue 360°.
+- **Gouvernance et arbitrages restants :**
+  - Validation managériale attendue de la Direction Financière sur l'imputation de la commande CLI-404.
+  - Calendrier de suppression irréversible des objets dépréciés fixé à J+60.
+
+---
+
+### Slide 10 : Bilan & Clôture de la Soutenance
+
+**Titre :** Conclusion & Session de Questions / Réponses
+**Disposition :** 3 grands blocs de synthèse + Appel à échange
+
+- **Bilan de la mission :**
+  - **Standardisé :** Fin du Shadow IT, retour complet au standard Salesforce.
+  - **Fiabilisé :** Intégrité relationnelle restaurée, aucune commande orpheline résiduelle.
+  - **Sécurisé :** 52 100 € de ventes consolidés et piste d'audit respectée.
+- **Échange avec le Jury :**
+  - « Merci pour votre attention. Je suis à votre disposition pour vos questions et la démonstration dans l'organisation. »

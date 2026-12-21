@@ -1,9 +1,10 @@
 -- ==========================================================================
---  BEAUTY BY OTHNEY — Schéma Supabase
+--  BEAUTY BY OTHNEY — Schéma Supabase (durci)
 --  Tables : products, campaigns, orders
---  Politiques RLS : lecture publique du catalogue, écriture authentifiée.
 --
 --  À exécuter dans l'éditeur SQL de Supabase (Database > SQL Editor).
+--  Les écritures métier doivent passer par le serveur (service_role) après
+--  vérification de session admin (requireAdmin()).
 -- ==========================================================================
 
 create extension if not exists "pgcrypto";
@@ -83,79 +84,59 @@ alter table public.products  enable row level security;
 alter table public.campaigns enable row level security;
 alter table public.orders    enable row level security;
 
--- Produits : le public lit uniquement les produits visibles.
+-- Nettoyage des anciennes politiques permissives (dev).
+drop policy if exists "products_public_write" on public.products;
+drop policy if exists "campaigns_public_write" on public.campaigns;
+drop policy if exists "products_admin_all" on public.products;
+drop policy if exists "campaigns_admin_all" on public.campaigns;
+drop policy if exists "orders_admin_read" on public.orders;
+drop policy if exists "orders_admin_update" on public.orders;
+drop policy if exists "orders_admin_delete" on public.orders;
+
+-- Produits : lecture publique des produits visibles uniquement.
 drop policy if exists "products_public_read" on public.products;
 create policy "products_public_read"
   on public.products for select
   to anon, authenticated
   using (is_visible = true);
 
--- Produits : un administrateur authentifié gère tout le catalogue.
-drop policy if exists "products_admin_all" on public.products;
-create policy "products_admin_all"
+-- Produits : écritures réservées au service_role (serveur après requireAdmin()).
+drop policy if exists "products_service_role_write" on public.products;
+create policy "products_service_role_write"
   on public.products for all
-  to authenticated
+  to service_role
   using (true)
   with check (true);
 
--- Produits : écriture permissive (admin côté serveur / démo sans auth Supabase).
--- À restreindre en production (service role ou auth Supabase).
-drop policy if exists "products_public_write" on public.products;
-create policy "products_public_write"
-  on public.products for all
-  to anon, authenticated
-  using (true)
-  with check (true);
-
--- Campagnes : le public lit la campagne active.
+-- Campagnes : lecture publique de la campagne active uniquement.
 drop policy if exists "campaigns_public_read" on public.campaigns;
 create policy "campaigns_public_read"
   on public.campaigns for select
   to anon, authenticated
   using (is_active = true);
 
--- Campagnes : l'administrateur gère toutes les campagnes.
-drop policy if exists "campaigns_admin_all" on public.campaigns;
-create policy "campaigns_admin_all"
+-- Campagnes : écritures réservées au service_role.
+drop policy if exists "campaigns_service_role_write" on public.campaigns;
+create policy "campaigns_service_role_write"
   on public.campaigns for all
-  to authenticated
+  to service_role
   using (true)
   with check (true);
 
--- Campagnes : écriture permissive (admin côté serveur / démo sans auth Supabase).
-drop policy if exists "campaigns_public_write" on public.campaigns;
-create policy "campaigns_public_write"
-  on public.campaigns for all
-  to anon, authenticated
-  using (true)
-  with check (true);
-
--- Commandes : le public peut créer une commande (checkout).
+-- Commandes : insertion publique (checkout) conservée, à valider côté serveur.
 drop policy if exists "orders_public_insert" on public.orders;
 create policy "orders_public_insert"
   on public.orders for insert
   to anon, authenticated
   with check (true);
 
--- Commandes : seul l'administrateur authentifié peut les consulter/modifier.
-drop policy if exists "orders_admin_read" on public.orders;
-create policy "orders_admin_read"
-  on public.orders for select
-  to authenticated
-  using (true);
-
-drop policy if exists "orders_admin_update" on public.orders;
-create policy "orders_admin_update"
-  on public.orders for update
-  to authenticated
+-- Commandes : lecture/modification/suppression réservées au service_role.
+drop policy if exists "orders_service_role_all" on public.orders;
+create policy "orders_service_role_all"
+  on public.orders for all
+  to service_role
   using (true)
   with check (true);
-
-drop policy if exists "orders_admin_delete" on public.orders;
-create policy "orders_admin_delete"
-  on public.orders for delete
-  to authenticated
-  using (true);
 
 -- --------------------------------------------------------------------------
 --  STORAGE (images produits)
@@ -164,44 +145,34 @@ insert into storage.buckets (id, name, public)
 values ('products', 'products', true)
 on conflict (id) do nothing;
 
+-- Nettoyage anciennes politiques permissives.
+drop policy if exists "products_images_public_write" on storage.objects;
+drop policy if exists "products_images_public_update" on storage.objects;
+drop policy if exists "products_images_public_delete" on storage.objects;
+
+-- Lecture publique des images du bucket produits.
 drop policy if exists "products_images_public_read" on storage.objects;
 create policy "products_images_public_read"
   on storage.objects for select
   to anon, authenticated
   using (bucket_id = 'products');
 
-drop policy if exists "products_images_public_write" on storage.objects;
-create policy "products_images_public_write"
+-- Écritures Storage réservées au service_role.
+drop policy if exists "products_images_service_role_insert" on storage.objects;
+create policy "products_images_service_role_insert"
   on storage.objects for insert
-  to anon, authenticated
+  to service_role
   with check (bucket_id = 'products');
 
-drop policy if exists "products_images_public_update" on storage.objects;
-create policy "products_images_public_update"
+drop policy if exists "products_images_service_role_update" on storage.objects;
+create policy "products_images_service_role_update"
   on storage.objects for update
-  to anon, authenticated
+  to service_role
   using (bucket_id = 'products')
   with check (bucket_id = 'products');
 
-drop policy if exists "products_images_public_delete" on storage.objects;
-create policy "products_images_public_delete"
+drop policy if exists "products_images_service_role_delete" on storage.objects;
+create policy "products_images_service_role_delete"
   on storage.objects for delete
-  to anon, authenticated
+  to service_role
   using (bucket_id = 'products');
-
--- --------------------------------------------------------------------------
---  DONNÉES DE DÉPART (facultatif) — campagne par défaut
--- --------------------------------------------------------------------------
-insert into public.campaigns (
-  title, subtitle, slug, banner_message, banner_image, discount_label, is_active
-)
-values (
-  'Collection Capsule « Amour en Or »',
-  'Saint-Valentin : coffrets et accessoires dorés pour célébrer l''amour avec éclat.',
-  'amour-en-or',
-  'Amour en Or — -15 % sur la collection',
-  '',
-  '-15% sur la collection',
-  true
-)
-on conflict (slug) do nothing;

@@ -14,6 +14,8 @@ export interface SessionPayload {
 }
 
 const encoder = new TextEncoder()
+const MIN_SECRET_LENGTH = 32
+const DEFAULT_DEV_SECRET = "bbo-dev-session-secret-change-me-before-production"
 
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = ""
@@ -39,17 +41,26 @@ function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
   return bytes
 }
 
-function getSecret(): string {
-  return (
-    process.env.ADMIN_SESSION_SECRET ??
-    "bbo-dev-session-secret-change-me-before-production"
-  )
+export function getSessionSecret(): string {
+  const secret = process.env.ADMIN_SESSION_SECRET
+
+  if (process.env.NODE_ENV === "production") {
+    if (!secret || secret.length < MIN_SECRET_LENGTH) {
+      throw new Error(
+        "ADMIN_SESSION_SECRET manquant ou trop court (32 caractères minimum requis en production).",
+      )
+    }
+    return secret
+  }
+
+  if (secret && secret.length >= MIN_SECRET_LENGTH) return secret
+  return DEFAULT_DEV_SECRET
 }
 
 async function getKey(): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     "raw",
-    encoder.encode(getSecret()),
+    encoder.encode(getSessionSecret()),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"],

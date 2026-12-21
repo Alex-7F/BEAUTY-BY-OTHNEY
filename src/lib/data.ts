@@ -11,7 +11,7 @@ import type { Product, SeasonalCampaign } from "@/types"
 import type { AdminCampaign } from "@/types/admin"
 
 /* -------------------------------------------------------------------------- */
-/*  Seed automatique                                                          */
+/*  Seed (usage admin explicite uniquement)                                   */
 /* -------------------------------------------------------------------------- */
 
 let seedPromise: Promise<boolean> | null = null
@@ -81,7 +81,7 @@ async function runSeed(): Promise<boolean> {
 
 /**
  * Remplit Supabase avec les 16 produits et la campagne initiale si les tables
- * sont vides. Le résultat est mémorisé par instance serveur.
+ * sont vides. À appeler uniquement depuis une action admin protégée.
  */
 export function ensureSeedData(): Promise<boolean> {
   if (!supabaseAdmin) return Promise.resolve(false)
@@ -116,7 +116,6 @@ export async function getStorefrontProducts(): Promise<Product[]> {
   if (!client) return PRODUCTS
 
   try {
-    await ensureSeedData()
     const { data, error } = await client
       .from("products")
       .select("*")
@@ -137,7 +136,6 @@ export async function getStorefrontProductBySlug(
   if (!client) return getProductBySlug(slug)
 
   try {
-    await ensureSeedData()
     const { data, error } = await client
       .from("products")
       .select("*")
@@ -159,7 +157,6 @@ export async function getStorefrontActiveCampaign(): Promise<
   if (!client) return normalizeCampaign(getActiveCampaign())
 
   try {
-    await ensureSeedData()
     const { data, error } = await client
       .from("campaigns")
       .select("*")
@@ -182,7 +179,6 @@ export async function getStorefrontCampaignBySlug(
   if (!client) return normalizeCampaign(getCampaignBySlug(slug))
 
   try {
-    await ensureSeedData()
     const { data, error } = await client
       .from("campaigns")
       .select("*")
