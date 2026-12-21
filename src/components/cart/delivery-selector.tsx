@@ -29,7 +29,7 @@ export function DeliverySelector({ compact = false }: DeliverySelectorProps) {
             onClick={() => setDeliveryZone(zone.id)}
             className={`flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
               active
-                ? "border-champagne bg-primary/30"
+                ? "border-accent bg-primary/30"
                 : "border-border hover:bg-muted"
             }`}
           >
@@ -37,7 +37,7 @@ export function DeliverySelector({ compact = false }: DeliverySelectorProps) {
               <span
                 className={`flex size-4 shrink-0 items-center justify-center rounded-full border ${
                   active
-                    ? "border-champagne bg-champagne text-espresso"
+                    ? "border-accent bg-primary text-espresso"
                     : "border-muted-foreground/40"
                 }`}
               >

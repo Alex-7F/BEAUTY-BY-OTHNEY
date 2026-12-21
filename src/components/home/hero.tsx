@@ -15,17 +15,17 @@ export function Hero() {
       {/* Halos décoratifs */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -left-24 top-0 size-72 rounded-full bg-primary/40 blur-3xl"
+        className="pointer-events-none absolute -left-24 top-0 size-72 rounded-full bg-primary/70 blur-3xl"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute -right-16 bottom-0 size-80 rounded-full bg-champagne/10 blur-3xl"
+        className="pointer-events-none absolute -right-16 bottom-0 size-80 rounded-full bg-accent/15 blur-3xl"
       />
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:py-28">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 bg-gradient-to-br from-primary/35 via-background to-background px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:py-28">
         <div className="max-w-xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-champagne/40 bg-card px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-rose-deep">
-            <Sparkles className="size-3.5 text-champagne" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-primary bg-primary px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-espresso">
+            <Sparkles className="size-3.5 text-espresso" />
             Maison de beauté · Cotonou, Bénin
           </span>
 
@@ -43,7 +43,7 @@ export function Hero() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               href="#univers"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-espresso px-6 py-3 text-sm font-semibold text-cream transition-colors hover:bg-espresso/90"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-espresso transition-colors hover:bg-primary/85"
             >
               Explorer les Univers
               <ArrowRight className="size-4" />
@@ -54,7 +54,7 @@ export function Hero() {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-espresso/15 px-6 py-3 text-sm font-semibold text-espresso transition-colors hover:bg-primary/40"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-espresso/10 bg-background px-6 py-3 text-sm font-semibold text-espresso transition-colors hover:bg-secondary"
             >
               <MessageCircle className="size-4" />
               Commander via WhatsApp
@@ -79,7 +79,7 @@ export function Hero() {
 
         {/* Visuel */}
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-xl">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border-4 border-primary shadow-xl">
             <Image
               src={HERO_IMAGE}
               alt="Univers beauté BEAUTY BY OTHNEY"
@@ -90,7 +90,7 @@ export function Hero() {
             />
           </div>
 
-          <div className="absolute -bottom-6 -left-4 hidden w-40 -rotate-[4deg] overflow-hidden rounded-2xl border-4 border-background shadow-lg sm:block">
+          <div className="absolute -bottom-6 -left-4 hidden w-40 -rotate-[4deg] overflow-hidden rounded-2xl border-4 border-primary shadow-lg sm:block">
             <div className="relative aspect-square">
               <Image
                 src={HERO_IMAGE_ALT}
@@ -102,7 +102,7 @@ export function Hero() {
             </div>
           </div>
 
-          <div className="absolute -right-2 top-6 rounded-2xl bg-cream/95 px-4 py-3 text-espresso shadow-lg backdrop-blur">
+          <div className="absolute -right-2 top-6 rounded-2xl border border-primary bg-primary/95 px-4 py-3 text-espresso shadow-lg backdrop-blur">
             <p className="font-heading text-sm font-semibold">Sur-mesure</p>
             <p className="text-[0.7rem] text-muted-foreground">à votre image</p>
           </div>

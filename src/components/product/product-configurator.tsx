@@ -18,11 +18,11 @@ import { buildWhatsAppLink } from "@/lib/whatsapp"
 import type { CartPersonalization, Product } from "@/types"
 
 const RIBBON_COLORS = [
-  { name: "Or champagne", hex: "#D4AF37" },
-  { name: "Nude poudré", hex: "#E8D5CE" },
-  { name: "Blanc ivoire", hex: "#FAF8F5" },
-  { name: "Rose blush", hex: "#D8A7A0" },
-  { name: "Noir espresso", hex: "#1A1A1A" },
+  { name: "Rose glamour", hex: "#FACBF1" },
+  { name: "Bleu sarcelle", hex: "#7FB7BE" },
+  { name: "Crème lin", hex: "#EFE6D2" },
+  { name: "Nude rosé", hex: "#F3D6DF" },
+  { name: "Noir élégant", hex: "#1A1A1A" },
 ]
 
 function getCustomizationCopy(_universe: Product["universe"]): {
@@ -177,9 +177,9 @@ export function ProductConfigurator({ product }: ProductConfiguratorProps) {
 
       {/* Module de personnalisation */}
       {product.is_customizable ? (
-        <div className="rounded-2xl border border-champagne/40 bg-primary/15 p-4 sm:p-5">
+        <div className="rounded-2xl border border-accent/40 bg-secondary/60 p-4 sm:p-5">
           <div className="flex items-center gap-2">
-            <Sparkles className="size-4 text-champagne" />
+            <Sparkles className="size-4 text-accent" />
             <h2 className="font-heading text-base font-semibold">
               Personnalisation sur-mesure
             </h2>
@@ -198,7 +198,7 @@ export function ProductConfigurator({ product }: ProductConfiguratorProps) {
                 maxLength={60}
                 onChange={(event) => setCustomText(event.target.value)}
                 placeholder={copy.placeholder}
-                className="min-h-12 rounded-xl border border-border bg-card px-3 text-sm outline-none transition-colors focus:border-champagne focus-visible:ring-2 focus-visible:ring-champagne/40"
+                className="min-h-12 rounded-xl border border-border bg-card px-3 text-sm outline-none transition-colors focus:border-accent focus-visible:ring-2 focus-visible:ring-ring/40"
               />
               <span className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>{copy.helper}</span>
@@ -252,7 +252,7 @@ export function ProductConfigurator({ product }: ProductConfiguratorProps) {
             <div className="overflow-hidden rounded-xl border border-border bg-card">
               <div
                 className="h-2 w-full"
-                style={{ backgroundColor: supportsRibbon ? RIBBON_COLORS.find((c) => c.name === ribbonColor)?.hex ?? "#D4AF37" : "#D4AF37" }}
+                style={{ backgroundColor: supportsRibbon ? RIBBON_COLORS.find((c) => c.name === ribbonColor)?.hex ?? "#FACBF1" : "#FACBF1" }}
               />
               <div className="px-4 py-4 text-center">
                 <p className="text-[0.6rem] uppercase tracking-[0.2em] text-muted-foreground">

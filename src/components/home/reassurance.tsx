@@ -37,13 +37,13 @@ const PILLARS: Pillar[] = [
 export function Reassurance() {
   return (
     <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6">
-      <div className="rounded-3xl border border-border/70 bg-primary/20 px-6 py-10 sm:px-10">
+      <div className="rounded-3xl border border-primary bg-primary/35 px-6 py-10 sm:px-10">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {PILLARS.map((pillar) => {
             const Icon = pillar.icon
             return (
               <div key={pillar.title} className="flex flex-col items-start">
-                <div className="flex size-11 items-center justify-center rounded-full bg-espresso text-champagne">
+                <div className="flex size-11 items-center justify-center rounded-full bg-espresso text-primary">
                   <Icon className="size-5" />
                 </div>
                 <h3 className="mt-3 font-heading text-lg font-semibold">

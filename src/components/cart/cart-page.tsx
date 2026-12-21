@@ -51,7 +51,7 @@ export function CartPage() {
         </p>
         <Link
           href="/#univers"
-          className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-espresso px-6 text-sm font-semibold text-cream transition-colors hover:bg-espresso/90"
+          className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-espresso transition-colors hover:bg-rose-deep hover:text-espresso"
         >
           Explorer les univers
         </Link>
@@ -76,7 +76,7 @@ export function CartPage() {
         </div>
         <Link
           href="/#univers"
-          className="inline-flex items-center gap-2 text-sm font-medium text-rose-deep underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-medium text-accent underline-offset-4 hover:underline"
         >
           <ArrowLeft className="size-4" />
           Continuer mes achats
@@ -111,7 +111,7 @@ export function CartPage() {
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       href={`/produit/${item.product.slug}`}
-                      className="font-heading text-base font-medium leading-snug hover:text-rose-deep sm:text-lg"
+                      className="font-heading text-base font-medium leading-snug hover:text-accent sm:text-lg"
                     >
                       {item.product.name}
                     </Link>
@@ -131,7 +131,7 @@ export function CartPage() {
                     </p>
                   ) : null}
                   {personalization ? (
-                    <p className="mt-1 text-xs text-rose-deep">
+                    <p className="mt-1 text-xs text-accent">
                       {personalization}
                     </p>
                   ) : null}
@@ -162,7 +162,7 @@ export function CartPage() {
                         <Plus className="size-4" />
                       </button>
                     </div>
-                    <span className="font-heading text-lg font-semibold text-rose-deep">
+                    <span className="font-heading text-lg font-semibold text-accent">
                       {formatFCFA(item.product.price_fcfa * item.quantity)}
                     </span>
                   </div>
@@ -218,7 +218,7 @@ export function CartPage() {
                 rel="noopener noreferrer"
                 className="block"
               >
-                <Button className="h-12 w-full gap-2 bg-espresso text-cream hover:bg-espresso/90">
+                <Button className="h-12 w-full gap-2 bg-primary text-espresso hover:bg-primary/85">
                   <MessageCircle className="size-4" />
                   Commander sur WhatsApp
                 </Button>
@@ -236,7 +236,7 @@ export function CartPage() {
             </div>
 
             <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-rose-deep" />
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" />
               Paiement à la confirmation via MTN MoMo, Celtiis Cash ou carte
               bancaire. Vous serez contacté(e) sur WhatsApp.
             </p>

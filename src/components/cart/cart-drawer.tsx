@@ -73,7 +73,7 @@ export function CartDrawer() {
       >
         <header className="flex items-center justify-between border-b border-border px-5 py-4">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="size-5 text-rose-deep" />
+            <ShoppingBag className="size-5 text-accent" />
             <h2 className="font-heading text-lg font-semibold">
               Votre panier
             </h2>
@@ -85,7 +85,7 @@ export function CartDrawer() {
             type="button"
             onClick={closeCart}
             aria-label="Fermer le panier"
-            className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
             <X className="size-5" />
           </button>
@@ -139,11 +139,11 @@ export function CartDrawer() {
                           </p>
                         ) : null}
                         {personalization ? (
-                          <p className="mt-0.5 line-clamp-2 text-[0.7rem] text-rose-deep">
+                          <p className="mt-0.5 line-clamp-2 text-[0.7rem] text-accent">
                             {personalization}
                           </p>
                         ) : null}
-                        <p className="mt-1 text-sm font-semibold text-rose-deep">
+                        <p className="mt-1 text-sm font-semibold text-foreground">
                           {formatFCFA(item.product.price_fcfa * item.quantity)}
                         </p>
                         <div className="mt-auto flex items-center justify-between pt-2">
@@ -238,7 +238,7 @@ export function CartDrawer() {
               <Link
                 href="/panier"
                 onClick={closeCart}
-                className="inline-flex min-h-10 items-center text-sm font-medium text-rose-deep underline-offset-4 hover:underline"
+                className="inline-flex min-h-10 items-center text-sm font-medium text-accent underline-offset-4 hover:underline"
               >
                 Voir le panier
               </Link>

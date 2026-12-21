@@ -18,14 +18,14 @@ export function AnnouncementBar({ campaign }: AnnouncementBarProps) {
         {isActive && campaign ? (
           <Link
             href={`/campagnes/${campaign.slug}`}
-            className="group inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 hover:text-champagne"
+            className="group inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 hover:text-rose-deep"
           >
-            <Sparkles className="size-3.5 text-champagne" aria-hidden />
+            <Sparkles className="size-3.5 text-espresso" aria-hidden />
             <span className="uppercase tracking-[0.12em]">
               {campaign.banner_message || campaign.title}
             </span>
             {campaign.discount_label ? (
-              <span className="rounded-full bg-champagne px-2 py-0.5 text-[0.65rem] font-semibold text-espresso">
+              <span className="rounded-full bg-espresso px-2 py-0.5 text-[0.65rem] font-semibold text-primary">
                 {campaign.discount_label}
               </span>
             ) : null}

@@ -87,12 +87,12 @@ export function UniverseCatalog({
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Rechercher un produit..."
-              className="min-h-11 w-full rounded-full border border-border bg-background pl-9 pr-4 text-sm outline-none focus:border-champagne focus-visible:ring-2 focus-visible:ring-champagne/40"
+              className="min-h-11 w-full rounded-full border border-border bg-background pl-9 pr-4 text-sm outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-ring/40"
             />
           </label>
 
           <label className="flex items-center gap-2 text-sm">
-            <ArrowUpDown className="size-4 text-rose-deep" />
+            <ArrowUpDown className="size-4 text-accent" />
             <span className="sr-only sm:not-sr-only sm:text-muted-foreground">
               Trier
             </span>
@@ -100,7 +100,7 @@ export function UniverseCatalog({
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as SortKey)}
               aria-label="Trier les produits"
-              className="min-h-11 rounded-full border border-border bg-background px-4 text-sm outline-none focus:border-champagne focus-visible:ring-2 focus-visible:ring-champagne/40"
+              className="min-h-11 rounded-full border border-border bg-background px-4 text-sm outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -116,7 +116,7 @@ export function UniverseCatalog({
             aria-pressed={inStockOnly}
             className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition-colors ${
               inStockOnly
-                ? "border-espresso bg-espresso text-cream"
+                ? "border-primary bg-primary text-espresso"
                 : "border-border text-foreground hover:bg-muted"
             }`}
           >
@@ -132,7 +132,7 @@ export function UniverseCatalog({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-rose-deep underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-accent underline-offset-4 hover:underline"
             >
               <RotateCcw className="size-3.5" />
               Réinitialiser
@@ -164,7 +164,7 @@ export function UniverseCatalog({
           <button
             type="button"
             onClick={resetFilters}
-            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-espresso px-5 text-sm font-semibold text-cream"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-espresso"
           >
             <RotateCcw className="size-4" />
             Réinitialiser

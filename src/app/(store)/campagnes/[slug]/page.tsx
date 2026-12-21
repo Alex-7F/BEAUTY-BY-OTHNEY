@@ -54,13 +54,13 @@ export default async function CampaignPage({ params }: CampaignPageProps) {
             aria-label="Fil d'ariane"
             className="flex items-center gap-1 text-xs text-cream/70"
           >
-            <Link href="/" className="hover:text-champagne">
+            <Link href="/" className="hover:text-primary">
               Accueil
             </Link>
             <ChevronRight className="size-3.5" />
             <span className="text-cream">Collections</span>
           </nav>
-          <span className="mt-3 inline-flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-champagne">
+          <span className="mt-3 inline-flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-primary">
             <Sparkles className="size-3.5" />
             Édition éphémère
             {campaign.discount_label ? ` · ${campaign.discount_label}` : ""}

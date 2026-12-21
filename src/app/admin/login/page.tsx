@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowLeft, ShieldCheck, Sparkles } from "lucide-react"
+import { ArrowLeft, ShieldCheck } from "lucide-react"
 
 import { LoginForm } from "@/components/admin/login-form"
 import { getSession } from "@/lib/auth"
@@ -38,10 +38,10 @@ export default async function AdminLoginPage() {
 
         <div className="rounded-3xl border border-border bg-card p-6 shadow-xl shadow-espresso/5 sm:p-9">
           <div className="flex flex-col items-center text-center">
-            <span className="flex size-14 items-center justify-center rounded-2xl bg-espresso font-heading text-2xl font-semibold text-champagne">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-espresso font-heading text-2xl font-semibold text-primary">
               B
             </span>
-            <p className="mt-4 text-[0.65rem] font-semibold uppercase tracking-[0.35em] text-rose-deep">
+            <p className="mt-4 text-[0.65rem] font-semibold uppercase tracking-[0.35em] text-accent">
               Beauty by Othney
             </p>
             <h1 className="mt-2 font-heading text-2xl font-semibold sm:text-3xl">

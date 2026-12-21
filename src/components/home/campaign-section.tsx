@@ -22,7 +22,7 @@ export function CampaignSection({ campaign }: CampaignSectionProps) {
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-espresso/95 via-espresso/70 to-espresso/20" />
 
         <div className="max-w-lg px-6 py-10 text-cream sm:px-12 sm:py-14">
-          <span className="inline-flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-champagne">
+          <span className="inline-flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-primary">
             <Sparkles className="size-3.5" />
             Édition éphémère
           </span>
@@ -36,13 +36,13 @@ export function CampaignSection({ campaign }: CampaignSectionProps) {
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <Link
               href={`/campagnes/${campaign.slug}`}
-              className="inline-flex items-center gap-2 rounded-full bg-champagne px-6 py-3 text-sm font-semibold text-espresso transition-colors hover:bg-champagne-soft"
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-espresso transition-colors hover:bg-primary/85"
             >
               Découvrir la collection
               <ArrowRight className="size-4" />
             </Link>
             {campaign.discount_label ? (
-              <span className="rounded-full border border-champagne/50 px-3 py-1 text-xs font-medium text-champagne">
+              <span className="rounded-full border border-accent/50 bg-background/20 px-3 py-1 text-xs font-medium text-primary">
                 {campaign.discount_label}
               </span>
             ) : null}

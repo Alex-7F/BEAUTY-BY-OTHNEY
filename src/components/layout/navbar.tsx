@@ -79,157 +79,166 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        {/* Menu mobile */}
-        <button
-          type="button"
-          aria-label="Ouvrir le menu"
-          onClick={() => setIsMenuOpen(true)}
-          className="rounded-full p-2 text-foreground transition-colors hover:bg-muted lg:hidden"
-        >
-          <Menu className="size-5" />
-        </button>
-
-        {/* Logo */}
-        <Link
-          href="/"
-          aria-label="BEAUTY BY OTHNEY — Accueil"
-          className="group flex flex-col items-center leading-none lg:items-start"
-        >
-          <span className="font-heading text-lg font-semibold tracking-[0.22em] sm:text-xl">
-            BEAUTY
-          </span>
-          <span className="mt-1 text-[0.55rem] font-medium tracking-[0.5em] text-muted-foreground sm:text-[0.6rem]">
-            BY OTHNEY
-          </span>
-        </Link>
-
-        {/* Navigation desktop */}
-        <nav className="hidden items-center gap-7 lg:flex">
-          {UNIVERSES.map((universe) => {
-            const href = `/univers/${universe.slug}`
-            const isActive = pathname === href
-            return (
-              <Link
-                key={universe.slug}
-                href={href}
-                className={`relative text-sm font-medium tracking-wide transition-colors hover:text-rose-deep ${
-                  isActive ? "text-rose-deep" : "text-foreground/80"
-                }`}
-              >
-                {universe.shortLabel}
-                <span
-                  className={`absolute -bottom-1.5 left-0 h-px bg-champagne transition-all duration-300 ${
-                    isActive ? "w-full" : "w-0"
-                  }`}
-                />
-              </Link>
-            )
-          })}
-        </nav>
-
-        {/* Actions */}
-        <div className="flex items-center gap-1">
+      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/65">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          {/* Menu mobile */}
           <button
             type="button"
-            aria-label="Rechercher"
-            aria-expanded={isSearchOpen}
-            onClick={openSearch}
-            className="rounded-full p-2 text-foreground transition-colors hover:bg-muted"
+            aria-label="Ouvrir le menu"
+            onClick={() => setIsMenuOpen(true)}
+            className="rounded-full p-2 text-foreground transition-colors hover:bg-secondary lg:hidden"
           >
-            <Search className="size-5" />
+            <Menu className="size-5" />
           </button>
-          <button
-            type="button"
-            aria-label={`Panier (${count} article${count > 1 ? "s" : ""})`}
-            onClick={openCart}
-            className="relative rounded-full p-2 text-foreground transition-colors hover:bg-muted"
+
+          {/* Logo */}
+          <Link
+            href="/"
+            aria-label="BEAUTY BY OTHNEY — Accueil"
+            className="group flex items-center gap-3"
           >
-            <ShoppingBag className="size-5" />
-            {count > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-champagne px-1 text-[0.6rem] font-bold text-espresso">
-                {count}
+            <Image
+              src="/logo.jpeg"
+              alt="Beauty by Othney"
+              width={50}
+              height={50}
+              className="h-11 w-11 rounded-full border border-[#EFE6D2] object-cover shadow-sm sm:h-12 sm:w-12"
+              priority
+            />
+            <span className="hidden flex-col leading-none sm:flex">
+              <span className="font-heading text-lg font-semibold tracking-[0.2em]">
+                BEAUTY
               </span>
-            )}
-          </button>
-        </div>
-      </div>
+              <span className="mt-1 text-[0.55rem] font-medium tracking-[0.45em] text-muted-foreground">
+                BY OTHNEY
+              </span>
+            </span>
+          </Link>
 
-      {/* Panneau de recherche */}
-      {isSearchOpen && (
-        <div
-          ref={searchRef}
-          className="absolute inset-x-0 top-full border-b border-border bg-background/95 shadow-lg backdrop-blur-md"
-        >
-          <div className="mx-auto max-w-3xl px-4 py-4 sm:px-6">
-            <div className="flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2">
-              <Search className="size-4 text-muted-foreground" />
-              <input
-                autoFocus
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Rechercher une perruque, un accessoire, une box…"
-                className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-              />
-              <button
-                type="button"
-                onClick={() => setIsSearchOpen(false)}
-                aria-label="Fermer la recherche"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
+          {/* Navigation desktop */}
+          <nav className="hidden items-center gap-7 lg:flex">
+            {UNIVERSES.map((universe) => {
+              const href = `/univers/${universe.slug}`
+              const isActive = pathname === href
+              return (
+                <Link
+                  key={universe.slug}
+                  href={href}
+                  className={`relative text-sm font-medium tracking-wide transition-colors hover:text-rose-deep ${
+                    isActive ? "text-rose-deep" : "text-foreground/80"
+                  }`}
+                >
+                  {universe.shortLabel}
+                  <span
+                    className={`absolute -bottom-1.5 left-0 h-px bg-accent transition-all duration-300 ${
+                      isActive ? "w-full" : "w-0"
+                    }`}
+                  />
+                </Link>
+              )
+            })}
+          </nav>
 
-            {query.trim() && (
-              <div className="mt-3 max-h-[60vh] overflow-y-auto">
-                {results.length === 0 ? (
-                  <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-                    Aucun résultat pour « {query} ».
-                  </p>
-                ) : (
-                  <ul className="divide-y divide-border/60">
-                    {results.map((product) => (
-                      <li key={product.id}>
-                        <Link
-                          href={`/produit/${product.slug}`}
-                          onClick={() => {
-                            setIsSearchOpen(false)
-                            setQuery("")
-                          }}
-                          className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted"
-                        >
-                          <div className="relative size-12 shrink-0 overflow-hidden rounded-md bg-muted">
-                            <Image
-                              src={product.images[0]}
-                              alt={product.name}
-                              fill
-                              sizes="48px"
-                              className="object-cover"
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">
-                              {product.name}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {formatFCFA(product.price_fcfa)}
-                            </p>
-                          </div>
-                          <ArrowRight className="size-4 text-muted-foreground" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
+          {/* Actions */}
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Rechercher"
+              aria-expanded={isSearchOpen}
+              onClick={openSearch}
+              className="rounded-full p-2 text-foreground transition-colors hover:bg-secondary"
+            >
+              <Search className="size-5" />
+            </button>
+            <button
+              type="button"
+              aria-label={`Panier (${count} article${count > 1 ? "s" : ""})`}
+              onClick={openCart}
+              className="relative rounded-full p-2 text-foreground transition-colors hover:bg-secondary"
+            >
+              <ShoppingBag className="size-5" />
+              {count > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[0.6rem] font-bold text-espresso shadow-sm">
+                  {count}
+                </span>
+              )}
+            </button>
           </div>
         </div>
-      )}
 
+        {/* Panneau de recherche */}
+        {isSearchOpen && (
+          <div
+            ref={searchRef}
+            className="absolute inset-x-0 top-full border-b border-border bg-background/95 shadow-lg backdrop-blur-md"
+          >
+            <div className="mx-auto max-w-3xl px-4 py-4 sm:px-6">
+              <div className="flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2">
+                <Search className="size-4 text-muted-foreground" />
+                <input
+                  autoFocus
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Rechercher une perruque, un accessoire, une box…"
+                  className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsSearchOpen(false)}
+                  aria-label="Fermer la recherche"
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+
+              {query.trim() && (
+                <div className="mt-3 max-h-[60vh] overflow-y-auto">
+                  {results.length === 0 ? (
+                    <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+                      Aucun résultat pour « {query} ».
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-border/60">
+                      {results.map((product) => (
+                        <li key={product.id}>
+                          <Link
+                            href={`/produit/${product.slug}`}
+                            onClick={() => {
+                              setIsSearchOpen(false)
+                              setQuery("")
+                            }}
+                            className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-secondary"
+                          >
+                            <div className="relative size-12 shrink-0 overflow-hidden rounded-md bg-muted">
+                              <Image
+                                src={product.images[0]}
+                                alt={product.name}
+                                fill
+                                sizes="48px"
+                                className="object-cover"
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-medium">
+                                {product.name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {formatFCFA(product.price_fcfa)}
+                              </p>
+                            </div>
+                            <ArrowRight className="size-4 text-muted-foreground" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Tiroir mobile */}
@@ -257,35 +266,41 @@ export function Navbar() {
             <Link
               href="/"
               onClick={() => setIsMenuOpen(false)}
-              className="flex flex-col leading-none"
+              className="flex items-center gap-3"
             >
-              <span className="font-heading text-base font-semibold tracking-[0.22em]">
-                BEAUTY
-              </span>
-              <span className="mt-1 text-[0.55rem] tracking-[0.5em] text-muted-foreground">
-                BY OTHNEY
+              <Image
+                src="/logo.jpeg"
+                alt="Beauty by Othney"
+                width={44}
+                height={44}
+                className="h-11 w-11 rounded-full border border-[#EFE6D2] object-cover"
+              />
+              <span className="flex flex-col leading-none">
+                <span className="font-heading text-base font-semibold tracking-[0.2em]">
+                  BEAUTY
+                </span>
+                <span className="mt-1 text-[0.55rem] tracking-[0.45em] text-muted-foreground">
+                  BY OTHNEY
+                </span>
               </span>
             </Link>
             <button
               type="button"
               aria-label="Fermer le menu"
               onClick={() => setIsMenuOpen(false)}
-              className="rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="rounded-full p-2 hover:bg-secondary"
             >
               <X className="size-5" />
             </button>
           </div>
 
-          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-4 py-5">
-            <p className="px-2 pb-2 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              Nos univers
-            </p>
+          <nav className="flex flex-1 flex-col gap-1 px-4 py-5">
             {UNIVERSES.map((universe) => (
               <Link
                 key={universe.slug}
                 href={`/univers/${universe.slug}`}
                 onClick={() => setIsMenuOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-3 text-sm font-medium transition-colors hover:bg-muted"
+                className="flex items-center justify-between rounded-lg px-3 py-3 text-sm font-medium transition-colors hover:bg-secondary"
               >
                 {universe.label}
                 <ArrowRight className="size-4 text-muted-foreground" />
@@ -293,21 +308,16 @@ export function Navbar() {
             ))}
           </nav>
 
-          <div className="border-t border-border p-4">
+          <div className="border-t border-border px-5 py-5">
             <a
-              href={buildWhatsAppLink(
-                "Bonjour BEAUTY BY OTHNEY, je souhaite passer commande.",
-              )}
+              href={buildWhatsAppLink("Bonjour BEAUTY BY OTHNEY, je souhaite passer commande.")}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-full bg-espresso px-4 py-3 text-sm font-medium text-cream"
+              className="flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-espresso transition-colors hover:bg-primary/85"
             >
               <MessageCircle className="size-4" />
-              Commander via WhatsApp
+              Commander sur WhatsApp
             </a>
-            <p className="mt-3 text-center text-xs text-muted-foreground">
-              Cotonou, Bénin · Lun – Sam · 9h à 19h
-            </p>
           </div>
         </aside>
       </div>

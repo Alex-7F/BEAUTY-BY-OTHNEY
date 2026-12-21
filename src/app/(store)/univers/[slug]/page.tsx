@@ -51,7 +51,7 @@ export default async function UniversePage({ params }: UniversePageProps) {
             aria-label="Fil d'ariane"
             className="flex items-center gap-1 text-xs text-cream/70"
           >
-            <Link href="/" className="hover:text-champagne">
+            <Link href="/" className="hover:text-accent">
               Accueil
             </Link>
             <ChevronRight className="size-3.5" />

@@ -103,7 +103,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             {Array.from({ length: 5 }).map((_, index) => (
               <Star
                 key={index}
-                className="size-4 fill-champagne text-champagne"
+                className="size-4 fill-accent text-accent"
               />
             ))}
             <span className="ml-2 text-xs text-muted-foreground">

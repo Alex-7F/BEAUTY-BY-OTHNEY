@@ -40,7 +40,7 @@ export function ProductGallery({ images, name }: ProductGalleryProps) {
                 aria-current={isActive}
                 className={`relative min-h-16 aspect-square overflow-hidden rounded-xl border-2 transition-all ${
                   isActive
-                    ? "border-champagne opacity-100"
+                    ? "border-accent opacity-100"
                     : "border-transparent opacity-70 hover:opacity-100"
                 }`}
               >
