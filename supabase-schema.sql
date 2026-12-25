@@ -123,14 +123,11 @@ create policy "campaigns_service_role_write"
   using (true)
   with check (true);
 
--- Commandes : insertion publique (checkout) conservée, à valider côté serveur.
+-- Commandes : aucune écriture directe côté client (anon/authenticated).
+-- Les créations passent exclusivement par createOrderAction (service_role).
 drop policy if exists "orders_public_insert" on public.orders;
-create policy "orders_public_insert"
-  on public.orders for insert
-  to anon, authenticated
-  with check (true);
 
--- Commandes : lecture/modification/suppression réservées au service_role.
+-- Commandes : lecture/écriture réservées au service_role.
 drop policy if exists "orders_service_role_all" on public.orders;
 create policy "orders_service_role_all"
   on public.orders for all

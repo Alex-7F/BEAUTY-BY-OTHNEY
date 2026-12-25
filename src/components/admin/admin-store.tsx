@@ -6,7 +6,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react"
 import { toast } from "sonner"
@@ -26,6 +25,7 @@ import { CAMPAIGNS, PRODUCTS, getActiveCampaign } from "@/lib/constants"
 import { getDeliveryZone } from "@/lib/delivery"
 import { isSupabaseConfigured } from "@/lib/env"
 import { uniqueSlug } from "@/lib/slug"
+import { SYNC_ERROR_MESSAGE } from "@/lib/sync-error"
 import type {
   AdminCampaign,
   AdminOrder,
@@ -40,10 +40,7 @@ import type {
 import type { DeliveryZoneId, Product } from "@/types"
 
 const STORAGE_KEY = "bbo-admin-store-v1"
-
-/* -------------------------------------------------------------------------- */
-/*  Données de démonstration (fallback hors-ligne)                            */
-/* -------------------------------------------------------------------------- */
+const IS_PROD = process.env.NODE_ENV === "production"
 
 function createSeedProducts(): AdminProduct[] {
   return PRODUCTS.map((product) => ({ ...product, is_visible: true }))
@@ -71,6 +68,23 @@ function createSeedCampaign(): AdminCampaign {
       featuredIds.length > 0
         ? featuredIds
         : PRODUCTS.slice(0, 4).map((product) => product.id),
+  }
+}
+
+function createEmptyState(): AdminState {
+  return {
+    products: [],
+    orders: [],
+    campaign: {
+      id: "",
+      title: "",
+      subtitle: "",
+      slug: "",
+      banner_message: "",
+      banner_image: "",
+      is_active: false,
+      product_ids: [],
+    },
   }
 }
 
@@ -231,13 +245,10 @@ function toCampaignPatch(patch: Partial<AdminCampaign>): CampaignPatch {
   return result
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Contexte                                                                  */
-/* -------------------------------------------------------------------------- */
-
 interface AdminStoreValue extends AdminState {
   hydrated: boolean
   syncedWithSupabase: boolean
+  syncError: boolean
   addProduct: (input: AdminProductInput) => Promise<MutationResult>
   updateProduct: (
     id: string,
@@ -261,75 +272,81 @@ export function AdminStoreProvider({
 }: {
   children: React.ReactNode
 }) {
-  const [state, setState] = useState<AdminState>(createSeedState)
+  const [state, setState] = useState<AdminState>(() =>
+    IS_PROD ? createEmptyState() : createSeedState(),
+  )
   const [hydrated, setHydrated] = useState(false)
   const [syncedWithSupabase, setSynced] = useState(false)
-
-  const productsRef = useRef(state.products)
-  const campaignRef = useRef(state.campaign)
-
-  useEffect(() => {
-    productsRef.current = state.products
-  }, [state.products])
-
-  useEffect(() => {
-    campaignRef.current = state.campaign
-  }, [state.campaign])
+  const [syncError, setSyncError] = useState(false)
 
   const reportSyncError = useCallback((result: MutationResult) => {
-    if (result.ok || !result.error) return
-    toast.error("Synchronisation Supabase impossible", {
-      description: result.error,
-    })
+    if (result.ok) {
+      setSyncError(false)
+      return true
+    }
+    setSyncError(true)
+    toast.error(SYNC_ERROR_MESSAGE)
+    return false
   }, [])
 
-  // Hydratation : Supabase d'abord, puis localStorage, puis seed.
+  const loadLocalDraft = useCallback((): AdminState | null => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY)
+      if (!raw) return null
+      const parsed: unknown = JSON.parse(raw)
+      return isAdminState(parsed) ? parsed : null
+    } catch {
+      return null
+    }
+  }, [])
+
   useEffect(() => {
     let cancelled = false
 
     const load = async () => {
-      let snapshot: AdminState | null = null
       if (isSupabaseConfigured) {
         try {
-          snapshot = await loadAdminSnapshotAction()
+          const result = await loadAdminSnapshotAction()
+          if (!result.ok) throw new Error(result.error)
+          if (cancelled) return
+          setState(result.state)
+          setSynced(true)
+          setSyncError(false)
         } catch {
-          snapshot = null
-        }
-      }
-      if (cancelled) return
-
-      if (snapshot) {
-        setSynced(true)
-        setState(snapshot)
-      } else {
-        setSynced(false)
-        try {
-          const raw = window.localStorage.getItem(STORAGE_KEY)
-          if (raw) {
-            const parsed: unknown = JSON.parse(raw)
-            if (isAdminState(parsed)) setState(parsed)
+          if (cancelled) return
+          setSynced(false)
+          setSyncError(true)
+          toast.error(SYNC_ERROR_MESSAGE)
+          if (!IS_PROD) {
+            const draft = loadLocalDraft()
+            if (draft) setState(draft)
+          } else {
+            setState(createEmptyState())
           }
-        } catch {
-          // Données corrompues : on conserve le seed.
         }
+      } else if (!IS_PROD) {
+        const draft = loadLocalDraft()
+        if (draft) setState(draft)
+      } else {
+        setSyncError(true)
+        toast.error(SYNC_ERROR_MESSAGE)
       }
-      setHydrated(true)
+
+      if (!cancelled) setHydrated(true)
     }
 
     void load()
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [loadLocalDraft])
 
   useEffect(() => {
-    if (!hydrated) return
+    if (IS_PROD || !hydrated || syncedWithSupabase) return
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-    } catch {
-      // Quota / navigation privée : on ignore silencieusement.
-    }
-  }, [state, hydrated])
+    } catch {}
+  }, [state, hydrated, syncedWithSupabase])
 
   const patchProduct = useCallback(
     (id: string, patch: Partial<AdminProduct>) => {
@@ -345,34 +362,48 @@ export function AdminStoreProvider({
 
   const addProduct = useCallback(
     async (input: AdminProductInput): Promise<MutationResult> => {
-      let result: MutationResult = { ok: false }
       if (isSupabaseConfigured) {
-        result = await createProductAction(input)
+        const result = await createProductAction(input)
+        if (!reportSyncError(result)) return result
+        const created = result.product
+        setState((prev) => ({
+          ...prev,
+          products: [created ?? createLocalProduct(input, prev.products), ...prev.products],
+        }))
+        return result
       }
 
-      setState((prev) => {
-        const product = result.product ?? createLocalProduct(input, prev.products)
-        return { ...prev, products: [product, ...prev.products] }
-      })
-      return result
+      setState((prev) => ({
+        ...prev,
+        products: [createLocalProduct(input, prev.products), ...prev.products],
+      }))
+      return { ok: true }
     },
-    [],
+    [reportSyncError],
   )
 
   const updateProduct = useCallback(
     async (id: string, input: AdminProductInput): Promise<MutationResult> => {
-      let result: MutationResult = { ok: false }
       if (isSupabaseConfigured) {
-        result = await updateProductDetailsAction(id, input)
+        const result = await updateProductDetailsAction(id, input)
+        if (!reportSyncError(result)) return result
+        patchProduct(id, result.product ?? input)
+        return result
       }
+
       patchProduct(id, input)
-      return result
+      return { ok: true }
     },
-    [patchProduct],
+    [patchProduct, reportSyncError],
   )
 
   const deleteProduct = useCallback(
     async (id: string): Promise<MutationResult> => {
+      if (isSupabaseConfigured) {
+        const result = await deleteProductAction(id)
+        if (!reportSyncError(result)) return result
+      }
+
       setState((prev) => ({
         ...prev,
         products: prev.products.filter((product) => product.id !== id),
@@ -383,10 +414,7 @@ export function AdminStoreProvider({
           ),
         },
       }))
-      if (!isSupabaseConfigured) return { ok: true }
-      const result = await deleteProductAction(id)
-      reportSyncError(result)
-      return result
+      return { ok: true }
     },
     [reportSyncError],
   )
@@ -394,11 +422,12 @@ export function AdminStoreProvider({
   const setProductPrice = useCallback(
     async (id: string, price: number): Promise<MutationResult> => {
       const value = Math.max(0, Math.round(price))
+      if (isSupabaseConfigured) {
+        const result = await updateProductPriceAction(id, value)
+        if (!reportSyncError(result)) return result
+      }
       patchProduct(id, { price_fcfa: value })
-      if (!isSupabaseConfigured) return { ok: true }
-      const result = await updateProductPriceAction(id, value)
-      reportSyncError(result)
-      return result
+      return { ok: true }
     },
     [patchProduct, reportSyncError],
   )
@@ -406,104 +435,115 @@ export function AdminStoreProvider({
   const setProductStock = useCallback(
     async (id: string, stock: number): Promise<MutationResult> => {
       const value = Math.max(0, Math.round(stock))
+      if (isSupabaseConfigured) {
+        const result = await updateProductStockAction(id, value)
+        if (!reportSyncError(result)) return result
+      }
       patchProduct(id, { stock: value })
-      if (!isSupabaseConfigured) return { ok: true }
-      const result = await updateProductStockAction(id, value)
-      reportSyncError(result)
-      return result
+      return { ok: true }
     },
     [patchProduct, reportSyncError],
   )
 
   const toggleProductVisibility = useCallback(
     async (id: string): Promise<MutationResult> => {
-      const current = productsRef.current.find((product) => product.id === id)
+      const current = state.products.find((product) => product.id === id)
       if (!current) return { ok: false, error: "Produit introuvable." }
       const next = !current.is_visible
-      productsRef.current = productsRef.current.map((product) =>
-        product.id === id ? { ...product, is_visible: next } : product,
-      )
+      if (isSupabaseConfigured) {
+        const result = await updateProductVisibilityAction(id, next)
+        if (!reportSyncError(result)) return result
+      }
       patchProduct(id, { is_visible: next })
-      if (!isSupabaseConfigured) return { ok: true }
-      const result = await updateProductVisibilityAction(id, next)
-      reportSyncError(result)
-      return result
+      return { ok: true }
     },
-    [patchProduct, reportSyncError],
+    [state.products, patchProduct, reportSyncError],
   )
 
   const updateCampaign = useCallback(
     async (patch: Partial<AdminCampaign>): Promise<MutationResult> => {
-      const current = campaignRef.current
-      campaignRef.current = { ...current, ...patch }
+      if (isSupabaseConfigured) {
+        const result = await updateCampaignAction(
+          state.campaign.id,
+          toCampaignPatch(patch),
+        )
+        if (!reportSyncError(result)) return result
+        setState((prev) => ({
+          ...prev,
+          campaign: result.campaign ?? { ...prev.campaign, ...patch },
+        }))
+        return result
+      }
+
       setState((prev) => ({
         ...prev,
         campaign: { ...prev.campaign, ...patch },
       }))
-
-      if (!isSupabaseConfigured) return { ok: true }
-      return updateCampaignAction(current.id, toCampaignPatch(patch))
+      return { ok: true }
     },
-    [],
+    [state.campaign.id, reportSyncError],
   )
 
   const setCampaignActive = useCallback(
     async (active: boolean): Promise<MutationResult> => {
-      const current = campaignRef.current
-      campaignRef.current = { ...current, is_active: active }
-      setState((prev) => ({
-        ...prev,
-        campaign: { ...prev.campaign, is_active: active },
-      }))
-
-      if (!isSupabaseConfigured) return { ok: true }
-      return updateCampaignAction(current.id, { is_active: active })
+      return updateCampaign({ is_active: active })
     },
-    [],
+    [updateCampaign],
   )
 
   const toggleCampaignProduct = useCallback(
     (productId: string) => {
-      const current = campaignRef.current
+      const current = state.campaign
       const exists = current.product_ids.includes(productId)
       const nextIds = exists
         ? current.product_ids.filter((id) => id !== productId)
         : [...current.product_ids, productId]
 
-      campaignRef.current = { ...current, product_ids: nextIds }
-      setState((prev) => ({
-        ...prev,
-        campaign: { ...prev.campaign, product_ids: nextIds },
-      }))
+      const apply = () =>
+        setState((prev) => ({
+          ...prev,
+          campaign: { ...prev.campaign, product_ids: nextIds },
+        }))
 
       if (isSupabaseConfigured) {
         void updateCampaignAction(current.id, { product_ids: nextIds }).then(
-          reportSyncError,
+          (result) => {
+            if (reportSyncError(result)) apply()
+          },
         )
+        return
       }
+
+      apply()
     },
-    [reportSyncError],
+    [state.campaign, reportSyncError],
   )
 
   const updateOrderStatus = useCallback(
     (id: string, status: OrderStatus) => {
-      setState((prev) => ({
-        ...prev,
-        orders: prev.orders.map((order) =>
-          order.id === id ? { ...order, status } : order,
-        ),
-      }))
+      const apply = () =>
+        setState((prev) => ({
+          ...prev,
+          orders: prev.orders.map((order) =>
+            order.id === id ? { ...order, status } : order,
+          ),
+        }))
+
       if (isSupabaseConfigured) {
-        void updateOrderStatusAction(id, status).then(reportSyncError)
+        void updateOrderStatusAction(id, status).then((result) => {
+          if (reportSyncError(result)) apply()
+        })
+        return
       }
+
+      apply()
     },
     [reportSyncError],
   )
 
   const resetDemoData = useCallback(() => {
+    if (IS_PROD) return
     const seed = createSeedState()
-    productsRef.current = seed.products
-    campaignRef.current = seed.campaign
     setState(seed)
   }, [])
 
@@ -512,6 +552,7 @@ export function AdminStoreProvider({
       ...state,
       hydrated,
       syncedWithSupabase,
+      syncError,
       addProduct,
       updateProduct,
       deleteProduct,
@@ -528,6 +569,7 @@ export function AdminStoreProvider({
       state,
       hydrated,
       syncedWithSupabase,
+      syncError,
       addProduct,
       updateProduct,
       deleteProduct,
