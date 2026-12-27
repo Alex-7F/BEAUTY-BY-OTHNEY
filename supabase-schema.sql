@@ -74,6 +74,8 @@ create table if not exists public.orders (
   created_at        timestamptz not null default now()
 );
 
+alter table public.orders add column if not exists note text;
+
 create index if not exists orders_status_idx on public.orders (status);
 create index if not exists orders_created_at_idx on public.orders (created_at desc);
 

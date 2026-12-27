@@ -28,7 +28,8 @@ const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
 })
 
 function whatsappLink(order: AdminOrder): string {
-  const digits = order.customer_phone.replace(/\D/g, "")
+  const raw = order.customer_phone.replace(/\D/g, "")
+  const digits = raw.length === 10 ? `229${raw}` : raw
   const message = encodeURIComponent(
     `Bonjour ${order.customer_name}, c'est Beauty by Othney au sujet de votre commande ${order.reference}.`,
   )
@@ -135,6 +136,15 @@ function OrderCard({ order }: { order: AdminOrder }) {
           </li>
         ))}
       </ul>
+
+      {order.note?.trim() ? (
+        <div className="mt-3 rounded-xl border border-[#FACBF1] bg-[#FACBF1]/30 p-3 text-xs">
+          <p className="font-semibold text-[#1A1A1A]">Note client</p>
+          <p className="mt-1 leading-relaxed text-[#1A1A1A]/80">
+            {order.note}
+          </p>
+        </div>
+      ) : null}
 
       <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
         <span className="text-sm text-muted-foreground">Total commande</span>

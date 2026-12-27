@@ -1,4 +1,5 @@
 import type { CartItem } from "@/types"
+import type { AdminOrder } from "@/types/admin"
 import { formatFCFA } from "@/lib/format"
 import { formatPersonalization, formatSelectedVariants } from "@/lib/cart-line"
 // import { getDeliveryZone } from "@/lib/delivery"
@@ -34,6 +35,47 @@ export function buildOrderMessage(items: CartItem[]): string {
   // lines.push(`Sous-total : ${formatFCFA(subtotal)}`)
   // lines.push(`Livraison (${zone.label}) : ${zone.price_fcfa === 0 ? "Gratuit" : formatFCFA(zone.price_fcfa)}`)
   lines.push(`Total : ${formatFCFA(subtotal)}`)
+  lines.push("")
+  lines.push("Lieu de livraison à convenir ensemble sur WhatsApp.")
+
+  return lines.join("\n")
+}
+
+export function buildConfirmedOrderMessage(order: AdminOrder): string {
+  const lines: string[] = [
+    `Bonjour BEAUTY BY OTHNEY, je souhaite confirmer ma commande #${order.reference}.`,
+    "",
+    `• Nom : ${order.customer_name}`,
+    `• Téléphone : ${order.customer_phone}`,
+    "• Articles :",
+  ]
+
+  for (const item of order.items) {
+    lines.push(
+      `  • ${item.quantity} × ${item.productName} — ${formatFCFA(
+        item.unitPriceFcfa * item.quantity,
+      )}`,
+    )
+    const variants = item.variants
+      ? Object.entries(item.variants)
+          .map(([key, value]) => `${key} : ${value}`)
+          .join(" · ")
+      : ""
+    if (variants) lines.push(`    Variantes : ${variants}`)
+    const personalization = formatPersonalization(item.personalization)
+    if (personalization) {
+      lines.push(`    Personnalisation : ${personalization}`)
+    }
+  }
+
+  lines.push("")
+  lines.push(`• Total : ${formatFCFA(order.total_fcfa)}`)
+
+  if (order.note?.trim()) {
+    lines.push("")
+    lines.push(`Note : ${order.note.trim()}`)
+  }
+
   lines.push("")
   lines.push("Lieu de livraison à convenir ensemble sur WhatsApp.")
 

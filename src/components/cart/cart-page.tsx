@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
+import { useState } from "react"
 import {
   ArrowLeft,
   MessageCircle,
@@ -15,16 +16,18 @@ import {
 
 import { useCart } from "@/components/cart/cart-provider"
 // import { DeliverySelector } from "@/components/cart/delivery-selector"
+import { WhatsappCheckoutModal } from "@/components/cart/whatsapp-checkout-modal"
 import { Button } from "@/components/ui/button"
 import { formatFCFA } from "@/lib/format"
 import {
   formatPersonalization,
   formatSelectedVariants,
 } from "@/lib/cart-line"
-import { buildOrderMessage } from "@/lib/order-message"
-import { buildWhatsAppLink } from "@/lib/whatsapp"
 
 export function CartPage() {
+  const [checkoutIntent, setCheckoutIntent] = useState<
+    "order" | "mobile-money" | null
+  >(null)
   const {
     items,
     count,
@@ -58,9 +61,6 @@ export function CartPage() {
       </div>
     )
   }
-
-  const orderMessage = buildOrderMessage(items)
-  const paymentMessage = `${orderMessage}\n\nJe souhaite préparer le paiement via Mobile Money.`
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
@@ -212,27 +212,24 @@ export function CartPage() {
             </dl>
 
             <div className="mt-5 flex flex-col gap-3">
-              <a
-                href={buildWhatsAppLink(orderMessage)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block"
+              <Button
+                type="button"
+                onClick={() => setCheckoutIntent("order")}
+                className="h-12 w-full gap-2 bg-[#FACBF1] text-sm font-semibold text-[#1A1A1A] hover:bg-[#f7b6ec]"
               >
-                <Button className="h-12 w-full gap-2 bg-primary text-espresso hover:bg-primary/85">
-                  <MessageCircle className="size-4" />
-                  Commander sur WhatsApp
-                </Button>
-              </a>
+                <MessageCircle className="size-4" />
+                Commander sur WhatsApp
+              </Button>
 
-              <a
-                href={buildWhatsAppLink(paymentMessage)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-espresso/20 text-sm font-semibold text-espresso transition-colors hover:bg-primary/40"
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCheckoutIntent("mobile-money")}
+                className="h-12 w-full gap-2 rounded-full border-espresso/20 text-sm font-semibold text-espresso hover:bg-primary/40"
               >
                 <Wallet className="size-4" />
                 Préparer le paiement Mobile Money
-              </a>
+              </Button>
             </div>
 
             <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
@@ -243,6 +240,15 @@ export function CartPage() {
           </div>
         </aside>
       </div>
+
+      <WhatsappCheckoutModal
+        open={checkoutIntent !== null}
+        onOpenChange={(open) => {
+          if (!open) setCheckoutIntent(null)
+        }}
+        items={items}
+        intent={checkoutIntent ?? "order"}
+      />
     </div>
   )
 }

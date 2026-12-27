@@ -1,5 +1,6 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import { getDeliveryZone } from "@/lib/delivery"
@@ -29,12 +30,11 @@ const createOrderSchema = z.object({
       message: "Numéro de téléphone béninois invalide.",
     })
     .transform((value) => value.replace(/^\+?229/, "")),
-  delivery_zone: z.enum([
-    "cotonou",
-    "abomey-calavi",
-    "autres-villes",
-    "retrait-atelier",
-  ]),
+  delivery_zone: z
+    .enum(["cotonou", "abomey-calavi", "autres-villes", "retrait-atelier"])
+    .optional(),
+  note: z.string().trim().max(500).optional(),
+  total_fcfa: z.number().int().nonnegative().optional(),
   items: z.array(orderItemSchema).min(1).max(50),
 })
 
@@ -126,37 +126,51 @@ export async function createOrderAction(
       (sum, item) => sum + item.unitPriceFcfa * item.quantity,
       0,
     )
-    const deliveryZone = getDeliveryZone(input.delivery_zone as DeliveryZoneId)
-    const totalFcfa = subtotal + deliveryZone.price_fcfa
+    const deliveryFee =
+      input.delivery_zone === undefined
+        ? 0
+        : getDeliveryZone(input.delivery_zone as DeliveryZoneId).price_fcfa
+    const totalFcfa = subtotal + deliveryFee
 
     const reference = `BBO-${new Date().getFullYear()}-${crypto
       .randomUUID()
       .slice(0, 8)
       .toUpperCase()}`
 
-    const { data, error } = await client
-      .from("orders")
-      .insert({
-        reference,
-        customer_name: input.customer_name,
-        customer_phone: input.customer_phone,
-        delivery_zone: input.delivery_zone,
-        delivery_fee_fcfa: deliveryZone.price_fcfa,
-        items,
-        total_fcfa: totalFcfa,
-        status: "nouvelle",
-      })
-      .select("*")
-      .single()
+    const payload = {
+      reference,
+      customer_name: input.customer_name,
+      customer_phone: input.customer_phone,
+      delivery_zone: input.delivery_zone ?? "cotonou",
+      delivery_fee_fcfa: deliveryFee,
+      items,
+      total_fcfa: totalFcfa,
+      status: "nouvelle",
+      ...(input.note ? { note: input.note } : {}),
+    }
 
-    if (error || !data) {
+    let insert = await client.from("orders").insert(payload).select("*").single()
+
+    if (insert.error && /column .*note.* does not exist/i.test(insert.error.message)) {
+      const withoutNote = { ...payload }
+      delete withoutNote.note
+      insert = await client
+        .from("orders")
+        .insert(withoutNote)
+        .select("*")
+        .single()
+    }
+
+    if (insert.error || !insert.data) {
       return {
         ok: false,
-        error: error?.message ?? "Impossible d'enregistrer la commande.",
+        error: "Impossible d'enregistrer la commande pour le moment.",
       }
     }
 
-    return { ok: true, order: data as unknown as AdminOrder }
+    revalidatePath("/admin/commandes")
+    revalidatePath("/admin")
+    return { ok: true, order: insert.data as unknown as AdminOrder }
   } catch {
     return { ok: false, error: "Impossible d'enregistrer la commande." }
   }

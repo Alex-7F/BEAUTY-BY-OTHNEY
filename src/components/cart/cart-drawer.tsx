@@ -2,21 +2,21 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react"
 
 import { useCart } from "@/components/cart/cart-provider"
 // import { DeliverySelector } from "@/components/cart/delivery-selector"
+import { WhatsappCheckoutModal } from "@/components/cart/whatsapp-checkout-modal"
 import { Button } from "@/components/ui/button"
 import { formatFCFA } from "@/lib/format"
 import {
   formatPersonalization,
   formatSelectedVariants,
 } from "@/lib/cart-line"
-import { buildOrderMessage } from "@/lib/order-message"
-import { buildWhatsAppLink } from "@/lib/whatsapp"
 
 export function CartDrawer() {
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
   const {
     items,
     count,
@@ -224,16 +224,13 @@ export function CartDrawer() {
               </div>
             </dl>
 
-            <a
-              href={buildWhatsAppLink(buildOrderMessage(items))}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block"
+            <Button
+              type="button"
+              onClick={() => setCheckoutOpen(true)}
+              className="h-12 w-full bg-[#FACBF1] text-sm font-semibold text-[#1A1A1A] transition-colors hover:bg-[#f7b6ec]"
             >
-              <Button className="h-12 w-full bg-espresso text-cream hover:bg-espresso/90">
-                Commander via WhatsApp
-              </Button>
-            </a>
+              Commander via WhatsApp
+            </Button>
             <div className="mt-2 flex items-center justify-between">
               <Link
                 href="/panier"
@@ -253,6 +250,13 @@ export function CartDrawer() {
           </footer>
         )}
       </aside>
+
+      <WhatsappCheckoutModal
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
+        items={items}
+        onCompleted={closeCart}
+      />
     </div>
   )
 }

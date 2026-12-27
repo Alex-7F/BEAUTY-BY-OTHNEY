@@ -39,6 +39,7 @@ export interface AdminOrder {
   total_fcfa: number
   status: OrderStatus
   created_at: string
+  note?: string | null
 }
 
 /** Campagne éphémère pilotée depuis l'admin. */
