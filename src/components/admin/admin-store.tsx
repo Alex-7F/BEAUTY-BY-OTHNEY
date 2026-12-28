@@ -12,6 +12,7 @@ import { toast } from "sonner"
 
 import {
   createProductAction,
+  deleteOrderAction,
   deleteProductAction,
   loadAdminSnapshotAction,
   updateCampaignAction,
@@ -262,6 +263,7 @@ interface AdminStoreValue extends AdminState {
   setCampaignActive: (active: boolean) => Promise<MutationResult>
   toggleCampaignProduct: (productId: string) => void
   updateOrderStatus: (id: string, status: OrderStatus) => void
+  deleteOrder: (id: string) => Promise<MutationResult>
   resetDemoData: () => void
 }
 
@@ -541,6 +543,25 @@ export function AdminStoreProvider({
     [reportSyncError],
   )
 
+  const deleteOrder = useCallback(
+    async (id: string): Promise<MutationResult> => {
+      if (isSupabaseConfigured) {
+        try {
+          await deleteOrderAction(id)
+        } catch {
+          toast.error(SYNC_ERROR_MESSAGE)
+          return { ok: false, error: SYNC_ERROR_MESSAGE }
+        }
+      }
+      setState((prev) => ({
+        ...prev,
+        orders: prev.orders.filter((order) => order.id !== id),
+      }))
+      return { ok: true }
+    },
+    [],
+  )
+
   const resetDemoData = useCallback(() => {
     if (IS_PROD) return
     const seed = createSeedState()
@@ -563,6 +584,7 @@ export function AdminStoreProvider({
       setCampaignActive,
       toggleCampaignProduct,
       updateOrderStatus,
+      deleteOrder,
       resetDemoData,
     }),
     [
@@ -580,6 +602,7 @@ export function AdminStoreProvider({
       setCampaignActive,
       toggleCampaignProduct,
       updateOrderStatus,
+      deleteOrder,
       resetDemoData,
     ],
   )

@@ -261,3 +261,18 @@ export async function updateOrderStatusAction(
     return { ok: true }
   })
 }
+
+export async function deleteOrderAction(
+  orderId: string,
+): Promise<{ success: true }> {
+  await requireAdmin()
+  const client = supabaseAdmin
+  if (!client) throw new Error(SYNC_ERROR_MESSAGE)
+
+  const { error } = await client.from("orders").delete().eq("id", orderId)
+  if (error) throw new Error(SYNC_ERROR_MESSAGE)
+
+  revalidatePath("/admin/commandes")
+  revalidatePath("/admin")
+  return { success: true }
+}

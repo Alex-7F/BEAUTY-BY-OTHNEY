@@ -1,7 +1,7 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { MapPin, MessageCircle } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
+import { Loader2, MapPin, MessageCircle, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAdminStore } from "@/components/admin/admin-store"
@@ -36,7 +36,13 @@ function whatsappLink(order: AdminOrder): string {
   return `https://wa.me/${digits}?text=${message}`
 }
 
-function OrderCard({ order }: { order: AdminOrder }) {
+function OrderCard({
+  order,
+  onRequestDelete,
+}: {
+  order: AdminOrder
+  onRequestDelete: (order: AdminOrder) => void
+}) {
   const { updateOrderStatus } = useAdminStore()
   const zone = getDeliveryZone(order.delivery_zone)
 
@@ -57,7 +63,18 @@ function OrderCard({ order }: { order: AdminOrder }) {
             {dateFormatter.format(new Date(order.created_at))}
           </p>
         </div>
-        <StatusBadge status={order.status} />
+        <div className="flex items-center gap-2">
+          <StatusBadge status={order.status} />
+          <button
+            type="button"
+            onClick={() => onRequestDelete(order)}
+            aria-label={`Supprimer la commande ${order.reference}`}
+            title="Supprimer la commande"
+            className="flex size-9 items-center justify-center rounded-full border border-destructive/20 text-destructive transition-colors hover:bg-destructive/10"
+          >
+            <Trash2 className="size-4" aria-hidden />
+          </button>
+        </div>
       </div>
 
       <div className="mt-3 grid gap-2 rounded-xl bg-muted/40 p-3 text-sm sm:grid-cols-2">
@@ -184,9 +201,124 @@ function OrderCard({ order }: { order: AdminOrder }) {
   )
 }
 
+function DeleteConfirmationModal({
+  order,
+  deleting,
+  onCancel,
+  onConfirm,
+}: {
+  order: AdminOrder | null
+  deleting: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  useEffect(() => {
+    if (!order || deleting) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCancel()
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [order, deleting, onCancel])
+
+  if (!order) return null
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <div
+        onClick={() => {
+          if (!deleting) onCancel()
+        }}
+        className="absolute inset-0 bg-espresso/50 backdrop-blur-sm"
+      />
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-order-title"
+        aria-describedby="delete-order-description"
+        className="relative w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <Trash2 className="size-5" aria-hidden />
+            </span>
+            <div>
+              <h2
+                id="delete-order-title"
+                className="font-heading text-lg font-semibold"
+              >
+                Supprimer cette commande ?
+              </h2>
+              <p
+                id="delete-order-description"
+                className="mt-1 text-sm leading-relaxed text-muted-foreground"
+              >
+                Cette action est irréversible. La commande sera définitivement
+                effacée de la base.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={deleting}
+            aria-label="Fermer"
+            className="rounded-full p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <p className="mt-4 rounded-xl bg-muted/50 px-3 py-2 text-xs font-medium">
+          {order.reference} · {order.customer_name}
+        </p>
+
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={deleting}
+            className="min-h-10 rounded-full border border-border px-4 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={deleting}
+            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-destructive px-4 text-sm font-semibold text-destructive-foreground transition-opacity hover:opacity-90 disabled:opacity-70"
+          >
+            {deleting ? (
+              <>
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+                Suppression...
+              </>
+            ) : (
+              "Supprimer définitivement"
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function AdminOrdersPage() {
-  const { orders, hydrated } = useAdminStore()
+  const { orders, hydrated, deleteOrder } = useAdminStore()
   const [filter, setFilter] = useState<"all" | OrderStatus>("all")
+  const [orderToDelete, setOrderToDelete] = useState<AdminOrder | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  const confirmDelete = async () => {
+    if (!orderToDelete || deleting) return
+    setDeleting(true)
+    const result = await deleteOrder(orderToDelete.id)
+    setDeleting(false)
+    if (!result.ok) return
+    setOrderToDelete(null)
+    toast.success("Commande supprimée avec succès")
+  }
 
   const counts = useMemo(() => {
     return STATUS_ORDER.reduce<Record<OrderStatus, number>>(
@@ -261,7 +393,11 @@ export default function AdminOrdersPage() {
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
           {filtered.map((order) => (
-            <OrderCard key={order.id} order={order} />
+            <OrderCard
+              key={order.id}
+              order={order}
+              onRequestDelete={setOrderToDelete}
+            />
           ))}
         </div>
       )}
@@ -270,6 +406,13 @@ export default function AdminOrdersPage() {
         Astuce : le numéro de téléphone ouvre directement WhatsApp avec un
         message pré-rempli mentionnant la référence de la commande.
       </div>
+
+      <DeleteConfirmationModal
+        order={orderToDelete}
+        deleting={deleting}
+        onCancel={() => setOrderToDelete(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   )
 }
