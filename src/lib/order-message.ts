@@ -41,6 +41,58 @@ export function buildOrderMessage(items: CartItem[]): string {
   return lines.join("\n")
 }
 
+export function buildDirectOrderMessage(options: {
+  reference: string
+  customerName: string
+  customerPhone: string
+  items: CartItem[]
+  note?: string
+  paymentIntent?: boolean
+}): string {
+  const subtotal = options.items.reduce(
+    (sum, item) => sum + item.product.price_fcfa * item.quantity,
+    0,
+  )
+
+  const lines: string[] = [
+    `Bonjour BEAUTY BY OTHNEY, je souhaite confirmer ma commande #${options.reference}.`,
+    "",
+    `• Nom : ${options.customerName}`,
+    `• Téléphone : ${options.customerPhone}`,
+    "• Articles :",
+  ]
+
+  for (const item of options.items) {
+    lines.push(
+      `  • ${item.quantity} × ${item.product.name} — ${formatFCFA(
+        item.product.price_fcfa * item.quantity,
+      )}`,
+    )
+    const variants = formatSelectedVariants(item.selectedVariants)
+    if (variants) lines.push(`    Variantes : ${variants}`)
+    const personalization = formatPersonalization(item.personalization)
+    if (personalization) lines.push(`    Personnalisation : ${personalization}`)
+  }
+
+  lines.push("")
+  lines.push(`• Total : ${formatFCFA(subtotal)}`)
+
+  if (options.note?.trim()) {
+    lines.push("")
+    lines.push(`Note : ${options.note.trim()}`)
+  }
+
+  lines.push("")
+  lines.push("Lieu de livraison à convenir ensemble sur WhatsApp.")
+
+  if (options.paymentIntent) {
+    lines.push("")
+    lines.push("Je souhaite préparer le paiement via Mobile Money.")
+  }
+
+  return lines.join("\n")
+}
+
 export function buildConfirmedOrderMessage(order: AdminOrder): string {
   const lines: string[] = [
     `Bonjour BEAUTY BY OTHNEY, je souhaite confirmer ma commande #${order.reference}.`,

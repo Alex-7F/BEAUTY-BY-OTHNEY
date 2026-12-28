@@ -8,10 +8,8 @@ import {
   MessageCircle,
   Minus,
   Plus,
-  ShieldCheck,
   ShoppingBag,
   Trash2,
-  Wallet,
 } from "lucide-react"
 
 import { useCart } from "@/components/cart/cart-provider"
@@ -25,9 +23,7 @@ import {
 } from "@/lib/cart-line"
 
 export function CartPage() {
-  const [checkoutIntent, setCheckoutIntent] = useState<
-    "order" | "mobile-money" | null
-  >(null)
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
   const {
     items,
     count,
@@ -211,43 +207,22 @@ export function CartPage() {
               </div>
             </dl>
 
-            <div className="mt-5 flex flex-col gap-3">
-              <Button
-                type="button"
-                onClick={() => setCheckoutIntent("order")}
-                className="h-12 w-full gap-2 bg-[#FACBF1] text-sm font-semibold text-[#1A1A1A] hover:bg-[#f7b6ec]"
-              >
-                <MessageCircle className="size-4" />
-                Commander sur WhatsApp
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setCheckoutIntent("mobile-money")}
-                className="h-12 w-full gap-2 rounded-full border-espresso/20 text-sm font-semibold text-espresso hover:bg-primary/40"
-              >
-                <Wallet className="size-4" />
-                Préparer le paiement Mobile Money
-              </Button>
-            </div>
-
-            <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" />
-              Paiement à la confirmation via MTN MoMo, Celtiis Cash ou carte
-              bancaire. Vous serez contacté(e) sur WhatsApp.
-            </p>
+            <Button
+              type="button"
+              onClick={() => setCheckoutOpen(true)}
+              className="h-12 w-full gap-2 bg-[#FACBF1] text-sm font-semibold text-[#1A1A1A] hover:bg-[#f7b6ec]"
+            >
+              <MessageCircle className="size-4" />
+              Commander via WhatsApp
+            </Button>
           </div>
         </aside>
       </div>
 
       <WhatsappCheckoutModal
-        open={checkoutIntent !== null}
-        onOpenChange={(open) => {
-          if (!open) setCheckoutIntent(null)
-        }}
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
         items={items}
-        intent={checkoutIntent ?? "order"}
       />
     </div>
   )

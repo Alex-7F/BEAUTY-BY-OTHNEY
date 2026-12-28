@@ -20,16 +20,24 @@ const orderItemSchema = z.object({
     .optional(),
 })
 
+function normalizeBeninPhone(value: string): string {
+  let digits = value.replace(/\D/g, "")
+  if (digits.startsWith("229")) digits = digits.slice(3)
+  if (digits.startsWith("00229")) digits = digits.slice(5)
+  if (/^[1-9]\d{7}$/.test(digits)) digits = `01${digits}`
+  if (/^[1-9]\d{9}$/.test(digits)) digits = `0${digits}`
+  return digits
+}
+
 const createOrderSchema = z.object({
   customer_name: z.string().trim().min(2).max(120),
   customer_phone: z
     .string()
     .trim()
-    .transform((value) => value.replace(/[\s.\-()]/g, ""))
-    .refine((value) => /^(?:\+229|229)?0[1-9]\d{8}$/.test(value), {
+    .transform(normalizeBeninPhone)
+    .refine((value) => /^0[1-9]\d{8}$/.test(value), {
       message: "Numéro de téléphone béninois invalide.",
-    })
-    .transform((value) => value.replace(/^\+?229/, "")),
+    }),
   delivery_zone: z
     .enum(["cotonou", "abomey-calavi", "autres-villes", "retrait-atelier"])
     .optional(),
@@ -52,11 +60,19 @@ interface ProductPriceRow {
   is_visible: boolean | null
 }
 
+function generateReference(): string {
+  return `BBO-${new Date().getFullYear()}-${crypto
+    .randomUUID()
+    .slice(0, 8)
+    .toUpperCase()}`
+}
+
 export async function createOrderAction(
   orderData: CreateOrderInput,
 ): Promise<CreateOrderResult> {
   const parsed = createOrderSchema.safeParse(orderData)
   if (!parsed.success) {
+    console.error("Détail de l'erreur createOrderAction :", parsed.error.flatten())
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Données de commande invalides.",
@@ -65,6 +81,7 @@ export async function createOrderAction(
 
   const client = supabaseAdmin
   if (!client) {
+    console.error("Détail de l'erreur createOrderAction :", "supabaseAdmin indisponible")
     return { ok: false, error: "Service de commande indisponible." }
   }
 
@@ -79,6 +96,7 @@ export async function createOrderAction(
       .eq("is_visible", true)
 
     if (productsError || !products) {
+      console.error("Détail de l'erreur createOrderAction :", productsError)
       return { ok: false, error: "Impossible de vérifier le catalogue." }
     }
 
@@ -132,10 +150,7 @@ export async function createOrderAction(
         : getDeliveryZone(input.delivery_zone as DeliveryZoneId).price_fcfa
     const totalFcfa = subtotal + deliveryFee
 
-    const reference = `BBO-${new Date().getFullYear()}-${crypto
-      .randomUUID()
-      .slice(0, 8)
-      .toUpperCase()}`
+    const reference = generateReference()
 
     const payload = {
       reference,
@@ -162,6 +177,7 @@ export async function createOrderAction(
     }
 
     if (insert.error || !insert.data) {
+      console.error("Détail de l'erreur createOrderAction :", insert.error)
       return {
         ok: false,
         error: "Impossible d'enregistrer la commande pour le moment.",
@@ -171,7 +187,8 @@ export async function createOrderAction(
     revalidatePath("/admin/commandes")
     revalidatePath("/admin")
     return { ok: true, order: insert.data as unknown as AdminOrder }
-  } catch {
+  } catch (err) {
+    console.error("Détail de l'erreur createOrderAction :", err)
     return { ok: false, error: "Impossible d'enregistrer la commande." }
   }
 }

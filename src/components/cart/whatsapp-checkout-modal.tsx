@@ -7,7 +7,10 @@ import { createOrderAction } from "@/app/(store)/panier/actions"
 import { useCart } from "@/components/cart/cart-provider"
 import { Button } from "@/components/ui/button"
 import { formatFCFA } from "@/lib/format"
-import { buildConfirmedOrderMessage } from "@/lib/order-message"
+import {
+  buildConfirmedOrderMessage,
+  buildDirectOrderMessage,
+} from "@/lib/order-message"
 import { buildWhatsAppLink } from "@/lib/whatsapp"
 import type { CartItem } from "@/types"
 
@@ -24,6 +27,15 @@ interface FieldErrors {
   phone?: string
 }
 
+function normalizeBeninPhone(value: string): string {
+  let digits = value.replace(/\D/g, "")
+  if (digits.startsWith("229")) digits = digits.slice(3)
+  if (digits.startsWith("00229")) digits = digits.slice(5)
+  if (/^[1-9]\d{7}$/.test(digits)) digits = `01${digits}`
+  if (/^[1-9]\d{9}$/.test(digits)) digits = `0${digits}`
+  return digits
+}
+
 export function WhatsappCheckoutModal({
   open,
   onOpenChange,
@@ -37,7 +49,6 @@ export function WhatsappCheckoutModal({
   const [phone, setPhone] = useState("")
   const [note, setNote] = useState("")
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const handleClose = () => {
@@ -47,7 +58,6 @@ export function WhatsappCheckoutModal({
     setPhone("")
     setNote("")
     setErrors({})
-    setSubmitError(null)
   }
 
   useEffect(() => {
@@ -76,14 +86,16 @@ export function WhatsappCheckoutModal({
     event.preventDefault()
 
     const cleanName = name.trim()
-    const cleanPhone = phone.replace(/[\s.\-()]/g, "")
+    const cleanPhone = normalizeBeninPhone(phone)
+    const cleanNote = note.trim() || undefined
     const nextErrors: FieldErrors = {}
 
     if (cleanName.length < 2) {
       nextErrors.name = "Veuillez indiquer votre prénom et votre nom."
     }
-    if (!/^(?:\+?229)?0[1-9]\d{8}$/.test(cleanPhone)) {
-      nextErrors.phone = "Veuillez saisir un numéro béninois valide (ex : 01 44 58 69 69)."
+    if (!/^0[1-9]\d{8}$/.test(cleanPhone)) {
+      nextErrors.phone =
+        "Veuillez saisir un numéro béninois valide (ex : 01 44 58 69 69)."
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -92,16 +104,40 @@ export function WhatsappCheckoutModal({
     }
 
     setErrors({})
-    setSubmitError(null)
     setSubmitting(true)
 
     const whatsappTab = window.open("", "_blank")
+    const openWhatsApp = (message: string) => {
+      const link = buildWhatsAppLink(message)
+      if (whatsappTab) {
+        whatsappTab.opener = null
+        whatsappTab.location.href = link
+      } else {
+        window.location.href = link
+      }
+    }
+
+    const completeWithDirectOrder = () => {
+      const message = buildDirectOrderMessage({
+        reference: "BBO-DIRECT",
+        customerName: cleanName,
+        customerPhone: `+229 ${cleanPhone}`,
+        items,
+        note: cleanNote,
+        paymentIntent: intent === "mobile-money",
+      })
+      clearCart()
+      onOpenChange(false)
+      onCompleted?.()
+      openWhatsApp(message)
+      setSubmitting(false)
+    }
 
     try {
       const result = await createOrderAction({
         customer_name: cleanName,
         customer_phone: cleanPhone,
-        note: note.trim() || undefined,
+        note: cleanNote,
         total_fcfa: subtotal,
         items: items.map((item) => ({
           productId: item.product.id,
@@ -116,9 +152,7 @@ export function WhatsappCheckoutModal({
       })
 
       if (!result.ok) {
-        whatsappTab?.close()
-        setSubmitError(result.error)
-        setSubmitting(false)
+        completeWithDirectOrder()
         return
       }
 
@@ -130,21 +164,10 @@ export function WhatsappCheckoutModal({
       if (intent === "mobile-money") {
         message += "\n\nJe souhaite préparer le paiement via Mobile Money."
       }
-      const link = buildWhatsAppLink(message)
-
-      if (whatsappTab) {
-        whatsappTab.opener = null
-        whatsappTab.location.href = link
-      } else {
-        window.location.href = link
-      }
+      openWhatsApp(message)
       setSubmitting(false)
     } catch {
-      whatsappTab?.close()
-      setSubmitError(
-        "Impossible d'enregistrer la commande pour le moment. Veuillez réessayer.",
-      )
-      setSubmitting(false)
+      completeWithDirectOrder()
     }
   }
 
@@ -290,15 +313,6 @@ export function WhatsappCheckoutModal({
               {formatFCFA(subtotal)}
             </span>
           </div>
-
-          {submitError ? (
-            <p
-              role="alert"
-              className="mt-3 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-            >
-              {submitError}
-            </p>
-          ) : null}
 
           <Button
             type="submit"
